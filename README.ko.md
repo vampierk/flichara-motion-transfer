@@ -52,8 +52,6 @@ https://github.com/vampierk/flichara-motion-transfer 에서 에이전트 스킬 
 설치가 끝나면 바로 SKILL.md의 1단계에 따라 `python3 scripts/check_env.py`를 실행해 제 컴퓨터와 ComfyUI 환경을 점검해 주세요. 준비된 항목과 누락된 항목을 목록으로 알려 주고, 누락된 노드나 모델을 설치하기 전에 제 확인을 받아 주세요. 준비가 모두 끝나면 첫 테스트 실행을 안내해 주세요.
 ```
 
-![AI 에이전트에 붙여넣는 스킬 설치 프롬프트](docs/images/02_copy_prompt_install.png)
-
 ### 수동 설치(선택 사항)
 
 ```bash
@@ -66,8 +64,6 @@ git clone https://github.com/vampierk/flichara-motion-transfer.git .cursor/skill
 # Run the zero-dependency self-check immediately
 python3 scripts/check_env.py --comfy-url http://127.0.0.1:8188
 ```
-
-![환경 진단 터미널 출력 예시](docs/images/03_self_check_report.png)
 
 ---
 
@@ -86,13 +82,13 @@ flowchart LR
 
 각 단계의 역할은 명확합니다. **1단계에서는 반드시 일시 정지해 사용자가 미리보기를 검토합니다**. 결과가 좋지 않은 시드에 1088p나 4K GPU 처리 시간을 쓰지 않아도 됩니다.
 
-| 단계 | 워크플로 그래프 | 해상도(16:9 / 9:16) | 핵심 모델 및 주요 매개변수 | 용도 |
-| :--- | :--- | :--- | :--- | :--- |
-| **1 · 1차 생성** | `01_ref2va_first_pass.json`<br>*(또는 `05_addguide_motion_transfer.json`)* | `1088×608`<br>`608×1088` | `10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ` · LCM 6스텝 · 네이티브 `.h3latent.safetensors` 저장 | 약 100초 만에 미리보기를 생성해 업스케일 전에 구도, 연기, 얼굴 일관성 확인 |
-| **2 · 3D 잠재 공간 업스케일** | `02_latent_upscale_3d.json` | `1920×1088`<br>`1088×1920` | `minimax_h3_latent_upscaler_3d_fp16.safetensors` (`honor_dimensions_exp`) | 3D 잠재 공간에서 직접 해상도를 높여 픽셀 보간으로 인한 흐림 방지 |
-| **3A · 분할 HD 2차 처리(저장)** | `03a_hd_second_pass_save.json` | `1920×1088`<br>`1088×1920` | `SolAttnPatch(int8)` + `LowVRAMAttention(8)` + `ChunkFeedForward(8)` + 시간 창 `85/17` · **공간 방향은 프레임 전체 처리(타일 경계선 없음)** · 3스텝 · `denoise=0.30` · `locked_input_audio` | 16 GB VRAM에서 자연스러운 무광 피부의 모공과 속눈썹, 옷감 질감을 살리고 잠재 표현 체크포인트를 저장해 다음 단계에서 디코딩 |
-| **3B · 독립 1088p 디코딩** | `03b_hd_second_pass_decode.json` | `1920×1088`<br>`1088×1920` | `POST /free`를 호출해 확산 모델과 텍스트 인코더가 쓰던 RAM 약 35 GB를 확보한 뒤 `VAEDecodeTiled`(`temporal_size=16`) 실행 | 시스템 RAM이 32~52 GB인 환경에서 1088p VAE 디코딩 중 발생하는 메모리 부족 오류 방지 |
-| **4 · 4K48 최종 출력** | `04_relayvsr_4k.json` | `3840×2176`<br>`2176×3840` | `relayvsr_x2_lightx2v_int8_convrot`(`detail=0.1`) + 선택 사항인 `RIFE 4.26` 2배 프레임 보간(`24→48fps`) | 과도한 샤프닝으로 생기는 인공적인 질감 없이 선명하고 자연스러운 4K 영상 출력 |
+| 단계 및 해상도 | 워크플로 | 주요 설정 | 용도 |
+| :--- | :--- | :--- | :--- |
+| **1 · 1차 생성**<br>`1088×608` · `608×1088` | [01_ref2va](workflows/01_ref2va_first_pass.json)<br>[05_addguide](workflows/05_addguide_motion_transfer.json) | 10Eros PRISM2 (int8HQ) · LCM 6스텝 · 네이티브 잠재 체크포인트 저장 | 약 100초 만에 미리보기를 생성해 업스케일 전에 구도, 연기, 얼굴 일관성 확인 |
+| **2 · 3D 잠재 공간 업스케일**<br>`1920×1088` · `1088×1920` | [02_latent_3d](workflows/02_latent_upscale_3d.json) | 3D Latent Upscaler (fp16) (`honor_dimensions_exp`) | 3D 잠재 공간에서 직접 해상도를 높여 픽셀 보간으로 인한 흐림 방지 |
+| **3A · 분할 HD 2차 처리(저장)**<br>`1920×1088` · `1088×1920` | [03a_hd_save](workflows/03a_hd_second_pass_save.json) | SolAttn (int8) + LowVRAM(8) + ChunkFFN(8) + 시간 창 `85/17` · **공간 방향은 프레임 전체 처리(타일 경계선 없음)** · 3스텝 · `denoise=0.30` · `locked_input_audio` | 16 GB VRAM에서 자연스러운 무광 피부의 모공과 속눈썹, 옷감 질감을 살리고 잠재 표현 체크포인트를 저장해 다음 단계에서 디코딩 |
+| **3B · 독립 1088p 디코딩**<br>`1920×1088` · `1088×1920` | [03b_decode](workflows/03b_hd_second_pass_decode.json) | `POST /free`를 호출해 확산 모델과 텍스트 인코더가 쓰던 RAM 약 35 GB를 확보한 뒤 `VAEDecodeTiled`(`temporal_size=16`) 실행 | 시스템 RAM이 32~52 GB인 환경에서 1088p VAE 디코딩 중 발생하는 메모리 부족 오류 방지 |
+| **4 · 4K48 최종 출력**<br>`3840×2176` · `2176×3840` | [04_relayvsr](workflows/04_relayvsr_4k.json) | RelayVSR ×2 (`detail=0.1`) + 선택 사항인 `RIFE 4.26` 2배 프레임 보간(`24→48fps`) | 과도한 샤프닝으로 생기는 인공적인 질감 없이 선명하고 자연스러운 4K 영상 출력 |
 
 ### 캐릭터 일관성을 유지하는 규칙
 
@@ -120,7 +116,7 @@ flowchart LR
 
 ### 전체 너비 16:9 데모: 참조 입력 · 원본 영상 · Flichara 4K48 출력
 
-https://github.com/user-attachments/assets/bc98073d-74f6-41a0-80df-f08f4d55a208
+https://github.com/user-attachments/assets/f9d32d31-4096-4045-8749-2360e55879ee
 
 *왼쪽: Flichara 캐릭터 4면 시트와 인물이 없는 대상 장면 · 가운데: 원본 영상 · 오른쪽: AddGuide로 캐릭터와 장면을 교체한 4K48 결과. 손가락 동작과 손목 회전, 동작의 박자까지 원본과 일치합니다.*
 
@@ -217,16 +213,16 @@ Static close-up portrait at 29° angle. Only one person is in frame: <Subject 1>
 | **VRAM 16 GB 미만**(`8G / 12G`) | 로컬 미리보기 + 클라우드 | 1단계 미리보기는 로컬에서 생성하고 1088p/4K 작업은 `--comfy-url`로 클라우드 또는 Colab GPU에 연결 |
 
 ### 필수 모델(총 약 46 GB, `install_missing.py`로 자동 설치)
-| 하위 디렉터리 | 파일 이름 | 크기 | 역할 |
-| :--- | :--- | :---: | :--- |
-| `diffusion_models/` | `10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ.safetensors` | ~19.3 GB | H3 PRISM2 6스텝 영상·음성 생성 메인 모델 |
-| `text_encoders/` | `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | ~15.0 GB | Qwen3VL-32B 멀티모달 텍스트 인코더 |
-| `vae/` | `minimax_h3_video_vae_fp16.safetensors` | ~5.0 GB | MiniMax H3 영상 VAE |
-| `vae/` | `minimax_h3_audio_vae_fp32.safetensors` | ~0.6 GB | MiniMax H3 오디오 VAE |
-| `latent_upscale_models/` | `minimax_h3_latent_upscaler_3d_fp16.safetensors` | ~0.7 GB | 3D 잠재 공간 업스케일러(608p → 1088p) |
-| `diffusion_models/` | `relayvsr_x2_lightx2v_int8_convrot.safetensors` | ~5.2 GB | RelayVSR 2배 4K 초해상도 |
-| `vae/` | `relayvsr_flash_vae_x2_fp32.safetensors` | ~0.13 GB | RelayVSR Flash VAE |
-| `loras/` *(모션 전이)* | `minimax_h3_motion_transfer_v1.0_ref2va.safetensors` | ~0.6 GB | AddGuide 모션 전이 LoRA |
+| 하위 디렉터리 및 파일 이름 | 크기 | 역할 |
+| :--- | :---: | :--- |
+| `diffusion_models/`<br>`10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ.safetensors` | ~19.3 GB | H3 PRISM2 6스텝 영상·음성 생성 메인 모델 |
+| `text_encoders/`<br>`qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | ~15.0 GB | Qwen3VL-32B 멀티모달 텍스트 인코더 |
+| `vae/`<br>`minimax_h3_video_vae_fp16.safetensors` | ~5.0 GB | MiniMax H3 영상 VAE |
+| `vae/`<br>`minimax_h3_audio_vae_fp32.safetensors` | ~0.6 GB | MiniMax H3 오디오 VAE |
+| `latent_upscale_models/`<br>`minimax_h3_latent_upscaler_3d_fp16.safetensors` | ~0.7 GB | 3D 잠재 공간 업스케일러(608p → 1088p) |
+| `diffusion_models/`<br>`relayvsr_x2_lightx2v_int8_convrot.safetensors` | ~5.2 GB | RelayVSR 2배 4K 초해상도 |
+| `vae/`<br>`relayvsr_flash_vae_x2_fp32.safetensors` | ~0.13 GB | RelayVSR Flash VAE |
+| `loras/` *(모션 전이)*<br>`minimax_h3_motion_transfer_v1.0_ref2va.safetensors` | ~0.6 GB | AddGuide 모션 전이 LoRA |
 
 ---
 

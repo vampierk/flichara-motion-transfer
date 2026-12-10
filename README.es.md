@@ -52,8 +52,6 @@ Usa el repositorio https://github.com/vampierk/flichara-motion-transfer para ins
 En cuanto termine la instalación, sigue la fase 1 de SKILL.md y ejecuta `python3 scripts/check_env.py` para revisar mi equipo y mi entorno de ComfyUI. Enumera qué está listo y qué falta, pídeme confirmación antes de instalar los nodos o modelos que falten y guíame en la primera prueba cuando todo esté preparado.
 ```
 
-![Prompt para copiar y pegar en el agente de IA e instalar la habilidad](docs/images/02_copy_prompt_install.png)
-
 ### Instalación manual (opcional)
 
 ```bash
@@ -66,8 +64,6 @@ git clone https://github.com/vampierk/flichara-motion-transfer.git .cursor/skill
 # Run the zero-dependency self-check immediately
 python3 scripts/check_env.py --comfy-url http://127.0.0.1:8188
 ```
-
-![Ejemplo de la salida del diagnóstico en la terminal](docs/images/03_self_check_report.png)
 
 ---
 
@@ -86,13 +82,13 @@ flowchart LR
 
 Cada etapa tiene una función definida. **La etapa 1 siempre se detiene para que revises la vista previa**, así evitas gastar tiempo de GPU en procesar a 1088p o 4K una semilla que dio un mal resultado.
 
-| Etapa | Grafo del flujo de trabajo | Resolución (16:9 / 9:16) | Modelos y parámetros clave | Finalidad |
-| :--- | :--- | :--- | :--- | :--- |
-| **1 · Primera pasada** | `01_ref2va_first_pass.json`<br>*(o `05_addguide_motion_transfer.json`)* | `1088×608`<br>`608×1088` | `10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ` · LCM en 6 pasos · Guarda `.h3latent.safetensors` en formato nativo | Genera una vista previa en unos 100 segundos para confirmar la composición, la interpretación y la coherencia del rostro antes de escalar |
-| **2 · Escalado latente 3D** | `02_latent_upscale_3d.json` | `1920×1088`<br>`1088×1920` | `minimax_h3_latent_upscaler_3d_fp16.safetensors` (`honor_dimensions_exp`) | Aumenta la resolución directamente en el espacio latente 3D para evitar la pérdida de nitidez de la interpolación de píxeles |
-| **3A · Segunda pasada HD por bloques (guardado)** | `03a_hd_second_pass_save.json` | `1920×1088`<br>`1088×1920` | `SolAttnPatch(int8)` + `LowVRAMAttention(8)` + `ChunkFeedForward(8)` + ventana temporal `85/17` · **Procesamiento espacial del fotograma completo (sin juntas entre mosaicos)** · 3 pasos · `denoise=0.30` · `locked_input_audio` | Recupera los poros de la piel mate, las pestañas y la textura del tejido con 16 GB de VRAM y guarda el checkpoint latente para decodificarlo más adelante |
-| **3B · Decodificación independiente a 1088p** | `03b_hd_second_pass_decode.json` | `1920×1088`<br>`1088×1920` | Llama a `POST /free` para liberar unos 35 GB de RAM ocupados por el modelo de difusión y el codificador de texto. Después ejecuta `VAEDecodeTiled` (`temporal_size=16`) | Evita los fallos por falta de memoria durante la decodificación VAE a 1088p en equipos con 32–52 GB de RAM |
-| **4 · Salida final en 4K48** | `04_relayvsr_4k.json` | `3840×2176`<br>`2176×3840` | `relayvsr_x2_lightx2v_int8_convrot` (`detail=0.1`) + interpolación 2× opcional con `RIFE 4.26` (`24→48fps`) | Entrega un vídeo 4K nítido y natural, sin el aspecto plástico de un enfoque excesivo |
+| Etapa y resolución | Flujo de trabajo | Configuración clave | Finalidad |
+| :--- | :--- | :--- | :--- |
+| **1 · Primera pasada**<br>`1088×608` · `608×1088` | [01_ref2va](workflows/01_ref2va_first_pass.json)<br>[05_addguide](workflows/05_addguide_motion_transfer.json) | 10Eros PRISM2 (int8HQ) · LCM en 6 pasos · Guarda el checkpoint latente en formato nativo | Genera una vista previa en unos 100 segundos para confirmar la composición, la interpretación y la coherencia del rostro antes de escalar |
+| **2 · Escalado latente 3D**<br>`1920×1088` · `1088×1920` | [02_latent_3d](workflows/02_latent_upscale_3d.json) | 3D Latent Upscaler (fp16) (`honor_dimensions_exp`) | Aumenta la resolución directamente en el espacio latente 3D para evitar la pérdida de nitidez de la interpolación de píxeles |
+| **3A · Segunda pasada HD por bloques (guardado)**<br>`1920×1088` · `1088×1920` | [03a_hd_save](workflows/03a_hd_second_pass_save.json) | SolAttn (int8) + LowVRAM(8) + ChunkFFN(8) + ventana temporal `85/17` · **Procesamiento espacial del fotograma completo (sin juntas entre mosaicos)** · 3 pasos · `denoise=0.30` · `locked_input_audio` | Recupera los poros de la piel mate, las pestañas y la textura del tejido con 16 GB de VRAM y guarda el checkpoint latente para decodificarlo más adelante |
+| **3B · Decodificación independiente a 1088p**<br>`1920×1088` · `1088×1920` | [03b_decode](workflows/03b_hd_second_pass_decode.json) | Llama a `POST /free` para liberar unos 35 GB de RAM ocupados por el modelo de difusión y el codificador de texto. Después ejecuta `VAEDecodeTiled` (`temporal_size=16`) | Evita los fallos por falta de memoria durante la decodificación VAE a 1088p en equipos con 32–52 GB de RAM |
+| **4 · Salida final en 4K48**<br>`3840×2176` · `2176×3840` | [04_relayvsr](workflows/04_relayvsr_4k.json) | RelayVSR ×2  (`detail=0.1`) + interpolación 2× opcional con `RIFE 4.26` (`24→48fps`) | Entrega un vídeo 4K nítido y natural, sin el aspecto plástico de un enfoque excesivo |
 
 ### Cómo mantener la coherencia de los personajes
 
@@ -120,7 +116,7 @@ Además de la generación basada solo en referencias (Ref2VA), esta habilidad in
 
 ### Demostración 16:9 a ancho completo: referencias · vídeo original · salida 4K48 de Flichara
 
-https://github.com/user-attachments/assets/bc98073d-74f6-41a0-80df-f08f4d55a208
+https://github.com/user-attachments/assets/f9d32d31-4096-4045-8749-2360e55879ee
 
 *Izquierda: hoja de cuatro vistas de Flichara y escena de destino vacía · Centro: vídeo original · Derecha: personaje y escena sustituidos con AddGuide y salida en 4K48. Se mantienen los movimientos de los dedos, los giros de muñeca y el ritmo del original.*
 
@@ -217,16 +213,16 @@ Todo está escrito en Markdown, JSON y Python con la biblioteca estándar. El ag
 | **Menos de 16 GB de VRAM** (`8G / 12G`) | Vista previa local y procesamiento en la nube | Vista previa de la etapa 1 en local. Apunta `--comfy-url` a una GPU en la nube o en Colab para 1088p/4K |
 
 ### Modelos requeridos (unos 46 GB en total, instalados automáticamente por `install_missing.py`)
-| Subdirectorio | Nombre de archivo | Tamaño | Función |
-| :--- | :--- | :---: | :--- |
-| `diffusion_models/` | `10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ.safetensors` | ~19.3 GB | Modelo principal H3 PRISM2 de vídeo y audio en 6 pasos |
-| `text_encoders/` | `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | ~15.0 GB | Codificador de texto multimodal Qwen3VL-32B |
-| `vae/` | `minimax_h3_video_vae_fp16.safetensors` | ~5.0 GB | VAE de vídeo de MiniMax H3 |
-| `vae/` | `minimax_h3_audio_vae_fp32.safetensors` | ~0.6 GB | VAE de audio de MiniMax H3 |
-| `latent_upscale_models/` | `minimax_h3_latent_upscaler_3d_fp16.safetensors` | ~0.7 GB | Escalador latente 3D (608p → 1088p) |
-| `diffusion_models/` | `relayvsr_x2_lightx2v_int8_convrot.safetensors` | ~5.2 GB | Superresolución 2× con RelayVSR para salida 4K |
-| `vae/` | `relayvsr_flash_vae_x2_fp32.safetensors` | ~0.13 GB | VAE Flash de RelayVSR |
-| `loras/` *(Transferencia de movimiento)* | `minimax_h3_motion_transfer_v1.0_ref2va.safetensors` | ~0.6 GB | LoRA de transferencia de movimiento con AddGuide |
+| Subdirectorio y nombre de archivo | Tamaño | Función |
+| :--- | :---: | :--- |
+| `diffusion_models/`<br>`10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ.safetensors` | ~19.3 GB | Modelo principal H3 PRISM2 de vídeo y audio en 6 pasos |
+| `text_encoders/`<br>`qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | ~15.0 GB | Codificador de texto multimodal Qwen3VL-32B |
+| `vae/`<br>`minimax_h3_video_vae_fp16.safetensors` | ~5.0 GB | VAE de vídeo de MiniMax H3 |
+| `vae/`<br>`minimax_h3_audio_vae_fp32.safetensors` | ~0.6 GB | VAE de audio de MiniMax H3 |
+| `latent_upscale_models/`<br>`minimax_h3_latent_upscaler_3d_fp16.safetensors` | ~0.7 GB | Escalador latente 3D (608p → 1088p) |
+| `diffusion_models/`<br>`relayvsr_x2_lightx2v_int8_convrot.safetensors` | ~5.2 GB | Superresolución 2× con RelayVSR para salida 4K |
+| `vae/`<br>`relayvsr_flash_vae_x2_fp32.safetensors` | ~0.13 GB | VAE Flash de RelayVSR |
+| `loras/` *(Transferencia de movimiento)*<br>`minimax_h3_motion_transfer_v1.0_ref2va.safetensors` | ~0.6 GB | LoRA de transferencia de movimiento con AddGuide |
 
 ---
 

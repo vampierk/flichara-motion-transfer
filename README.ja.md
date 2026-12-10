@@ -52,8 +52,6 @@ https://github.com/vampierk/flichara-motion-transfer のエージェントスキ
 インストールが終わったら、すぐに SKILL.md のフェーズ 1 に従い、`python3 scripts/check_env.py` を実行して私のマシンと ComfyUI 環境を確認してください。利用できるものと不足しているものを一覧にし、不足しているノードやモデルをインストールする前に私の確認を取ってください。準備が整ったら、初回のテスト実行を案内してください。
 ```
 
-![AI エージェントに貼り付けるインストール用プロンプト](docs/images/02_copy_prompt_install.png)
-
 ### 手動インストール（任意）
 
 ```bash
@@ -66,8 +64,6 @@ git clone https://github.com/vampierk/flichara-motion-transfer.git .cursor/skill
 # Run the zero-dependency self-check immediately
 python3 scripts/check_env.py --comfy-url http://127.0.0.1:8188
 ```
-
-![環境診断のターミナル出力例](docs/images/03_self_check_report.png)
 
 ---
 
@@ -86,13 +82,13 @@ flowchart LR
 
 各段階の役割は明確です。**ステージ 1 では必ず停止し、人がプレビューを確認します**。仕上がりの悪いシードに 1088p や 4K の GPU 処理時間を費やさずに済みます。
 
-| ステージ | ワークフローグラフ | 解像度（16:9 / 9:16） | 主なモデルと設定 | 目的 |
-| :--- | :--- | :--- | :--- | :--- |
-| **1 · 第 1 パス** | `01_ref2va_first_pass.json`<br>*（または `05_addguide_motion_transfer.json`）* | `1088×608`<br>`608×1088` | `10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ` · LCM 6 ステップ · ネイティブ形式の `.h3latent.safetensors` を保存 | 約 100 秒でプレビューを生成し、拡大前に構図、演技、顔の一貫性を確認 |
-| **2 · 3D 潜在空間で拡大** | `02_latent_upscale_3d.json` | `1920×1088`<br>`1088×1920` | `minimax_h3_latent_upscaler_3d_fp16.safetensors` (`honor_dimensions_exp`) | 3D 潜在空間で直接拡大し、画素補間によるぼけを回避 |
-| **3A · 分割 HD 第 2 パス（保存）** | `03a_hd_second_pass_save.json` | `1920×1088`<br>`1088×1920` | `SolAttnPatch(int8)` + `LowVRAMAttention(8)` + `ChunkFeedForward(8)` + 時間窓 `85/17` · **空間方向はフレーム全体を処理（タイルの継ぎ目なし）** · 3 ステップ · `denoise=0.30` · `locked_input_audio` | VRAM 16 GB で自然なマット肌の毛穴、まつ毛、布地の質感を復元し、潜在表現のチェックポイントを保存して後段のデコードに渡す |
-| **3B · 独立した 1088p デコード** | `03b_hd_second_pass_decode.json` | `1920×1088`<br>`1088×1920` | `POST /free` で拡散モデルとテキストエンコーダーが使用する約 35 GB の RAM を解放してから `VAEDecodeTiled`（`temporal_size=16`）を実行 | システム RAM 32～52 GB のマシンで 1088p の VAE デコード時に起こるメモリ不足を解消 |
-| **4 · 4K48 書き出し** | `04_relayvsr_4k.json` | `3840×2176`<br>`2176×3840` | `relayvsr_x2_lightx2v_int8_convrot`（`detail=0.1`）+ 任意で `RIFE 4.26` による 2 倍のフレーム補間（`24→48fps`） | 過度なシャープ処理でプラスチックのように見えるのを防ぎ、鮮明で自然な 4K 映像に仕上げる |
+| ステージと解像度 | ワークフロー | 主な設定 | 目的 |
+| :--- | :--- | :--- | :--- |
+| **1 · 第 1 パス**<br>`1088×608` · `608×1088` | [01_ref2va](workflows/01_ref2va_first_pass.json)<br>[05_addguide](workflows/05_addguide_motion_transfer.json) | 10Eros PRISM2 (int8HQ) · LCM 6 ステップ · ネイティブ形式のチェックポイントを保存 | 約 100 秒でプレビューを生成し、拡大前に構図、演技、顔の一貫性を確認 |
+| **2 · 3D 潜在空間で拡大**<br>`1920×1088` · `1088×1920` | [02_latent_3d](workflows/02_latent_upscale_3d.json) | 3D Latent Upscaler (fp16) (`honor_dimensions_exp`) | 3D 潜在空間で直接拡大し、画素補間によるぼけを回避 |
+| **3A · 分割 HD 第 2 パス（保存）**<br>`1920×1088` · `1088×1920` | [03a_hd_save](workflows/03a_hd_second_pass_save.json) | SolAttn (int8) + LowVRAM(8) + ChunkFFN(8) + 時間窓 `85/17` · **空間方向はフレーム全体を処理（タイルの継ぎ目なし）** · 3 ステップ · `denoise=0.30` · `locked_input_audio` | VRAM 16 GB で自然なマット肌の毛穴、まつ毛、布地の質感を復元し、潜在表現のチェックポイントを保存して後段のデコードに渡す |
+| **3B · 独立した 1088p デコード**<br>`1920×1088` · `1088×1920` | [03b_decode](workflows/03b_hd_second_pass_decode.json) | `POST /free` で拡散モデルとテキストエンコーダーが使用する約 35 GB の RAM を解放してから `VAEDecodeTiled`（`temporal_size=16`）を実行 | システム RAM 32～52 GB のマシンで 1088p の VAE デコード時に起こるメモリ不足を解消 |
+| **4 · 4K48 書き出し**<br>`3840×2176` · `2176×3840` | [04_relayvsr](workflows/04_relayvsr_4k.json) | RelayVSR ×2（`detail=0.1`）+ 任意で `RIFE 4.26` による 2 倍のフレーム補間（`24→48fps`） | 過度なシャープ処理でプラスチックのように見えるのを防ぎ、鮮明で自然な 4K 映像に仕上げる |
 
 ### キャラクターの一貫性を保つルール
 
@@ -120,7 +116,7 @@ flowchart LR
 
 ### 全幅 16:9 デモ：参照素材 · 元動画 · Flichara の 4K48 出力
 
-https://github.com/user-attachments/assets/bc98073d-74f6-41a0-80df-f08f4d55a208
+https://github.com/user-attachments/assets/f9d32d31-4096-4045-8749-2360e55879ee
 
 *左：Flichara のキャラクター 4 ビューと人物のいない背景 · 中央：元動画 · 右：AddGuide でキャラクターとシーンを差し替えた 4K48 出力。指先や手首のひねり、動きのタイミングまで元動画に揃えています。*
 
@@ -217,16 +213,16 @@ Static close-up portrait at 29° angle. Only one person is in frame: <Subject 1>
 | **VRAM 16 GB 未満**（`8G / 12G`） | ローカルプレビューとクラウドの併用 | ステージ 1 はローカルでプレビューし、1088p/4K には `--comfy-url` でクラウドまたは Colab の GPU を指定 |
 
 ### 必要なモデル（合計約 46 GB、`install_missing.py` で自動インストール）
-| サブディレクトリ | ファイル名 | 容量 | 用途 |
-| :--- | :--- | :---: | :--- |
-| `diffusion_models/` | `10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ.safetensors` | ~19.3 GB | H3 PRISM2 の 6 ステップ映像・音声生成メインモデル |
-| `text_encoders/` | `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | ~15.0 GB | Qwen3VL-32B マルチモーダルテキストエンコーダー |
-| `vae/` | `minimax_h3_video_vae_fp16.safetensors` | ~5.0 GB | MiniMax H3 映像用 VAE |
-| `vae/` | `minimax_h3_audio_vae_fp32.safetensors` | ~0.6 GB | MiniMax H3 音声用 VAE |
-| `latent_upscale_models/` | `minimax_h3_latent_upscaler_3d_fp16.safetensors` | ~0.7 GB | 3D 潜在表現アップスケーラー（608p → 1088p） |
-| `diffusion_models/` | `relayvsr_x2_lightx2v_int8_convrot.safetensors` | ~5.2 GB | RelayVSR の 2 倍超解像による 4K 化 |
-| `vae/` | `relayvsr_flash_vae_x2_fp32.safetensors` | ~0.13 GB | RelayVSR Flash VAE |
-| `loras/` *（モーション転写）* | `minimax_h3_motion_transfer_v1.0_ref2va.safetensors` | ~0.6 GB | AddGuide モーション転写 LoRA |
+| サブディレクトリとファイル名 | 容量 | 用途 |
+| :--- | :---: | :--- |
+| `diffusion_models/`<br>`10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ.safetensors` | ~19.3 GB | H3 PRISM2 の 6 ステップ映像・音声生成メインモデル |
+| `text_encoders/`<br>`qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | ~15.0 GB | Qwen3VL-32B マルチモーダルテキストエンコーダー |
+| `vae/`<br>`minimax_h3_video_vae_fp16.safetensors` | ~5.0 GB | MiniMax H3 映像用 VAE |
+| `vae/`<br>`minimax_h3_audio_vae_fp32.safetensors` | ~0.6 GB | MiniMax H3 音声用 VAE |
+| `latent_upscale_models/`<br>`minimax_h3_latent_upscaler_3d_fp16.safetensors` | ~0.7 GB | 3D 潜在表現アップスケーラー（608p → 1088p） |
+| `diffusion_models/`<br>`relayvsr_x2_lightx2v_int8_convrot.safetensors` | ~5.2 GB | RelayVSR の 2 倍超解像による 4K 化 |
+| `vae/`<br>`relayvsr_flash_vae_x2_fp32.safetensors` | ~0.13 GB | RelayVSR Flash VAE |
+| `loras/` *（モーション転写）*<br>`minimax_h3_motion_transfer_v1.0_ref2va.safetensors` | ~0.6 GB | AddGuide モーション転写 LoRA |
 
 ---
 

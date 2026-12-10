@@ -52,8 +52,6 @@
 安装完成后，请立即按 SKILL.md 中的第一阶段操作，运行 `python3 scripts/check_env.py`，检查我的电脑和 ComfyUI 环境，列出已就绪和缺失的项目。安装缺失的节点或模型前请先征得我的同意，全部就绪后请引导我完成首次试跑。
 ```
 
-![向 AI 智能体粘贴技能安装提示词](docs/images/02_copy_prompt_install.png)
-
 ### 手动安装（可选）
 
 ```bash
@@ -66,8 +64,6 @@ git clone https://github.com/vampierk/flichara-motion-transfer.git .cursor/skill
 # Run the zero-dependency self-check immediately
 python3 scripts/check_env.py --comfy-url http://127.0.0.1:8188
 ```
-
-![终端环境自检输出示例](docs/images/03_self_check_report.png)
 
 ---
 
@@ -86,13 +82,13 @@ flowchart LR
 
 各阶段分工明确。**阶段 1 始终会暂停，等待人工审片**，以免在效果不佳的种子上浪费 1088p 或 4K 的 GPU 算力：
 
-| 阶段 | 工作流图 | 分辨率（16:9 / 9:16） | 核心模型与关键参数 | 用途 |
-| :--- | :--- | :--- | :--- | :--- |
-| **1 · 首轮生成** | `01_ref2va_first_pass.json`<br>*（或 `05_addguide_motion_transfer.json`）* | `1088×608`<br>`608×1088` | `10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ` · LCM 6 步 · 保存原生 `.h3latent.safetensors` | 约 100 秒生成预览，在放大前确认构图、表演和脸部一致性 |
-| **2 · 3D 潜空间放大** | `02_latent_upscale_3d.json` | `1920×1088`<br>`1088×1920` | `minimax_h3_latent_upscaler_3d_fp16.safetensors` (`honor_dimensions_exp`) | 直接在 3D 潜空间提高分辨率，避免像素插值带来的模糊 |
-| **3A · 分块高清二次处理（保存）** | `03a_hd_second_pass_save.json` | `1920×1088`<br>`1088×1920` | `SolAttnPatch(int8)` + `LowVRAMAttention(8)` + `ChunkFeedForward(8)` + `85/17` 时间窗口 · **空间维度整帧处理（无分块接缝）** · 3 步 · `denoise=0.30` · `locked_input_audio` | 在 16 GB 显存上恢复自然哑光肌肤的毛孔、睫毛和织物纹理，保存潜变量检查点供后续解码 |
-| **3B · 独立 1088p 解码** | `03b_hd_second_pass_decode.json` | `1920×1088`<br>`1088×1920` | 先调用 `POST /free` 释放扩散模型和文本编码器占用的约 35 GB 内存，再运行 `VAEDecodeTiled`（`temporal_size=16`） | 避免配备 32–52 GB 系统内存的机器在 1088p VAE 解码时因内存不足而崩溃 |
-| **4 · 输出 4K48** | `04_relayvsr_4k.json` | `3840×2176`<br>`2176×3840` | `relayvsr_x2_lightx2v_int8_convrot`（`detail=0.1`）+ 可选的 `RIFE 4.26` 2 倍补帧（`24→48fps`） | 输出清晰自然的 4K 视频，避免过度锐化带来的塑料感 |
+| 阶段与分辨率 | 工作流 | 核心配置 | 用途 |
+| :--- | :--- | :--- | :--- |
+| **1 · 首轮生成**<br>`1088×608` · `608×1088` | [01_ref2va](workflows/01_ref2va_first_pass.json)<br>[05_addguide](workflows/05_addguide_motion_transfer.json) | 10Eros PRISM2 (int8HQ) · LCM 6 步 · 保存原生 Latent 检查点 | 约 100 秒生成预览，放大前先确认构图、表演和脸部一致性 |
+| **2 · 3D 潜空间放大**<br>`1920×1088` · `1088×1920` | [02_latent_3d](workflows/02_latent_upscale_3d.json) | 3D Latent Upscaler (fp16) · `honor_dimensions_exp` | 直接在 3D 潜空间提高分辨率，避免像素插值带来的模糊 |
+| **3A · 分块高清二次处理**<br>`1920×1088` · `1088×1920` | [03a_hd_save](workflows/03a_hd_second_pass_save.json) | SolAttn (int8) + LowVRAM(8) + ChunkFFN(8) · 85/17 时间窗 · 整帧无接缝 · 3 步 `denoise=0.30` | 16 GB 显存恢复哑光肌肤毛孔、睫毛与织物纹理，先存潜变量不解码 |
+| **3B · 独立 1088p 解码**<br>`1920×1088` · `1088×1920` | [03b_decode](workflows/03b_hd_second_pass_decode.json) | 先调用 `POST /free` 释放约 35 GB 内存，再执行 `VAEDecodeTiled`（`temporal_size=16`） | 避免 32–52 GB 内存机器在 1088p VAE 解码时发生 OOM 崩溃 |
+| **4 · 输出 4K48**<br>`3840×2176` · `2176×3840` | [04_relayvsr](workflows/04_relayvsr_4k.json) | RelayVSR ×2（`detail=0.1`）+ 可选 RIFE 4.26 2 倍补帧（`24→48fps`） | 输出清晰自然的 4K48 成片，避免过度锐化带来的塑料感 |
 
 ### 如何保持角色一致（防漂移规则）
 
@@ -120,7 +116,7 @@ flowchart LR
 
 ### 全宽 16:9 演示：输入参考 · 原视频 · Flichara 4K48 输出
 
-https://github.com/user-attachments/assets/bc98073d-74f6-41a0-80df-f08f4d55a208
+https://github.com/user-attachments/assets/f9d32d31-4096-4045-8749-2360e55879ee
 
 *左：Flichara 角色四视图和目标场景空镜 · 中：原始视频 · 右：经 AddGuide 换人换景并输出为 4K48，手指动作、手腕转动和节拍均与原片对齐。*
 
@@ -217,16 +213,16 @@ Static close-up portrait at 29° angle. Only one person is in frame: <Subject 1>
 | **低于 16 GB 显存**（`8G / 12G`） | 本地预览与云端混合 | 本地生成阶段 1 预览，用 `--comfy-url` 连接云端或 Colab GPU 处理 1088p/4K |
 
 ### 所需模型（合计约 46 GB，由 `install_missing.py` 自动安装）
-| 子目录 | 文件名 | 大小 | 用途 |
-| :--- | :--- | :---: | :--- |
-| `diffusion_models/` | `10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ.safetensors` | ~19.3 GB | H3 PRISM2 6 步音视频主模型 |
-| `text_encoders/` | `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | ~15.0 GB | Qwen3VL-32B 多模态文本编码器 |
-| `vae/` | `minimax_h3_video_vae_fp16.safetensors` | ~5.0 GB | MiniMax H3 视频 VAE |
-| `vae/` | `minimax_h3_audio_vae_fp32.safetensors` | ~0.6 GB | MiniMax H3 音频 VAE |
-| `latent_upscale_models/` | `minimax_h3_latent_upscaler_3d_fp16.safetensors` | ~0.7 GB | 3D 潜空间放大器（608p → 1088p） |
-| `diffusion_models/` | `relayvsr_x2_lightx2v_int8_convrot.safetensors` | ~5.2 GB | RelayVSR 2 倍 4K 超分辨率 |
-| `vae/` | `relayvsr_flash_vae_x2_fp32.safetensors` | ~0.13 GB | RelayVSR Flash VAE |
-| `loras/` *（动作迁移）* | `minimax_h3_motion_transfer_v1.0_ref2va.safetensors` | ~0.6 GB | AddGuide 动作迁移 LoRA |
+| 目标目录与文件名 | 大小 | 用途 |
+| :--- | :---: | :--- |
+| `diffusion_models/`<br>`10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ.safetensors` | ~19.3 GB | H3 PRISM2 6 步音视频主模型 |
+| `text_encoders/`<br>`qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | ~15.0 GB | Qwen3VL-32B 多模态文本编码器 |
+| `vae/`<br>`minimax_h3_video_vae_fp16.safetensors` | ~5.0 GB | MiniMax H3 视频 VAE |
+| `vae/`<br>`minimax_h3_audio_vae_fp32.safetensors` | ~0.6 GB | MiniMax H3 音频 VAE |
+| `latent_upscale_models/`<br>`minimax_h3_latent_upscaler_3d_fp16.safetensors` | ~0.7 GB | 3D 潜空间放大器（608p → 1088p） |
+| `diffusion_models/`<br>`relayvsr_x2_lightx2v_int8_convrot.safetensors` | ~5.2 GB | RelayVSR 2 倍 4K 超分辨率 |
+| `vae/`<br>`relayvsr_flash_vae_x2_fp32.safetensors` | ~0.13 GB | RelayVSR Flash VAE |
+| `loras/` *（动作迁移）*<br>`minimax_h3_motion_transfer_v1.0_ref2va.safetensors` | ~0.6 GB | AddGuide 动作迁移 LoRA |
 
 ---
 
