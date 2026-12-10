@@ -77,7 +77,7 @@ flowchart LR
 
 ### 원본 영상과 Flichara 모션 전이 비교(4K 출력)
 
-https://github.com/user-attachments/assets/2b1a53a9-7b35-4d22-a749-e14608ce98e8
+https://github.com/user-attachments/assets/bc98073d-74f6-41a0-80df-f08f4d55a208
 
 *왼쪽: 가공하지 않은 원본 영상(어수선한 배경, 다른 출연자) · 오른쪽: AddGuide + 4K48 파이프라인으로 캐릭터와 장면을 교체한 결과. 손동작, 자세, 타이밍이 원본과 정확히 일치합니다.*
 

@@ -77,7 +77,7 @@ Además de la generación solo con referencias (Ref2VA), esta skill incluye nues
 
 ### Comparación del vídeo original con la transferencia de movimiento de Flichara (salida en 4K)
 
-https://github.com/user-attachments/assets/2b1a53a9-7b35-4d22-a749-e14608ce98e8
+https://github.com/user-attachments/assets/bc98073d-74f6-41a0-80df-f08f4d55a208
 
 *Izquierda: vídeo original sin procesar (fondo recargado y otra persona en escena) · Derecha: personaje y escena sustituidos con el flujo de trabajo AddGuide + 4K48. Los gestos de las manos, la postura y el ritmo se mantienen fieles al original.*
 
