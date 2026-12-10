@@ -70,15 +70,9 @@ python3 scripts/check_env.py --comfy-url http://127.0.0.1:8188
 <a id="how-it-works"></a>
 ## 작동 방식(16 GB VRAM용 4단계 4K 파이프라인)
 
-```mermaid
-flowchart LR
-    A["Reference Assets<br/>(Flichara 4-View + Empty Scene)"] --> B["Stage 1: First Pass<br/>10Eros PRISM2 · LCM 6-Step<br/>(1088×608 / 608×1088)"]
-    M["Optional: AddGuide<br/>Masked 24fps Motion Video<br/>+ Motion Transfer LoRA"] --> B
-    B -->|"Review Gate<br/>Save Native Latent"| C["Stage 2: 3D Latent Upscale<br/>latent_upscaler_3d_fp16<br/>(1920×1088 / 1088×1920)"]
-    C --> D["Stage 3A: Chunked HD 2nd Pass<br/>SolAttn int8 + LowVRAM(8)<br/>85/17 Window · 3-Step 0.30"]
-    D -->|"POST /free<br/>Release 35GB RAM"| E["Stage 3B: Standalone Decode<br/>VAEDecodeTiled 1088p"]
-    E --> F["Stage 4: 4K Delivery<br/>RIFE 4.26 (48fps) + RelayVSR x2<br/>(3840×2176 / 2176×3840)"]
-```
+<p align="center">
+  <img src="docs/images/02_architecture_vertical.png" alt="4-Stage MiniMax H3 4K48 Pipeline Architecture" width="680" />
+</p>
 
 각 단계의 역할은 명확합니다. **1단계에서는 반드시 일시 정지해 사용자가 미리보기를 검토합니다**. 결과가 좋지 않은 시드에 1088p나 4K GPU 처리 시간을 쓰지 않아도 됩니다.
 
