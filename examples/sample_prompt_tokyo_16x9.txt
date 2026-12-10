@@ -1,0 +1,25 @@
+subject_definitions:
+<Subject 1> is the adult East Asian woman shown in <Picture 1>, preserving her exact face, dark wavy chestnut-brown hair, grey ribbed knit long-sleeve midi dress, small silver hoop earrings, fine silver necklace, black structured handbag and black pointed heels.
+<Picture 2> is the empty rain-slicked Tokyo shopping alley at blue hour, with damp asphalt reflecting warm amber lantern light from the ramen shop on the right and cool twilight sky above.
+
+summary:
+[reference generation] A photorealistic 16:9 two-shot twilight street sequence of <Subject 1> walking calmly down the rain-slicked Tokyo alley from <Picture 2> and pausing for a crisp close-up portrait near the warm lantern glow.
+
+retention_analysis:
+<Picture 1>: preserve <Subject 1>'s exact facial structure, eyebrows, eyes, lips, long dark wavy hair, grey ribbed knit dress texture, jewelry and black handbag across both shots.
+<Picture 2>: preserve the Tokyo alley architecture, wet asphalt reflections, warm ramen shop lantern on the right, storefront shutters on the left and cool blue-hour twilight atmosphere.
+
+detailed_description:
+Photorealistic, East Asian realism, natural lighting, realistic textures. Cool blue-hour twilight with warm amber ambient spill from the ramen shop lantern on the right; <Subject 1> shares the exact same ambient light, color temperature and damp street reflections as <Picture 2>, with subtle contact shadows under her heels on the wet asphalt and her face lit naturally by the warm street spill with no separate lighting. Natural matte skin with fine real texture, no oily shine. Depth of field follows each shot as described. Avoid beauty filter, waxy or glossy skin, extra people, subtitles, captions, readable extra text, extra fingers.
+
+[Shot 1]
+Medium-full tracking shot at 47° angle. Only one person is in frame: <Subject 1> walks slowly forward along the center of the rain-slicked Tokyo alley from <Picture 2>, carrying her black handbag in her right hand. The camera glides smoothly backward ahead of her at chest height. Warm amber light from the ramen shop lantern on the right gently catches the right side of her dark wavy hair and the vertical ribs of her grey knit dress, while cool twilight reflects off the wet asphalt. Deep focus: the wet street reflections, storefronts and warm lantern stay crisp behind her. Soft, realistic footsteps of heels on damp pavement. The shot ends as she slows near the glowing ramen shop lantern.
+
+At 00:03.500 [Shot 2]
+Static close-up portrait at 29° angle. Only one person is in frame: <Subject 1> pauses near the right side of the alley. She slowly turns her head about 30 degrees toward the camera with a calm, restrained and subtle closed-lip smile, blinking once naturally as warm lantern reflections catch her eyes. A gentle evening breeze slightly lifts a few fine strands of her dark wavy hair. Shallow depth of field: her face, individual eyelashes, matte skin texture and grey ribbed knit neckline are tack-sharp, while the wet twilight street and warm lantern bokeh behind her fall softly out of focus. Nobody speaks at all in the whole segment. The shot ends holding on her calm, sharp gaze toward the camera.
+
+overall_soundscape:
+Quiet twilight Tokyo alley ambience after rain, faint distant city hum, soft rhythmic heel clicks on damp asphalt in Shot 1, settling into gentle evening air and faint breeze in Shot 2. Only diegetic sound effects and dialogue, no music.
+
+non_diegetic_music:
+N/A
