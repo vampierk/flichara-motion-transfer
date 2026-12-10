@@ -64,6 +64,29 @@ flowchart LR
 
 ---
 
+## AddGuide 动作迁移（换角色与换场景）
+
+除了纯参考生成（Ref2VA），本技能还内置了用于实际制作的 **AddGuide 动作迁移** 工作流（`workflows/05_addguide_motion_transfer.json`），可以将任意源视频中的舞蹈或动作节奏、手势和镜头构图精确迁移到全新场景中的自有角色上：
+
+- **3 张参考图（`MiniMaxH3ReferenceToVideo`）**：
+  1. `<Picture 1>` **角色四视图** — 锁定服装纹理和身体比例，保持角色在不同视角下的一致性。
+  2. `<Picture 2>` **场景空镜图** — 提供全新的背景和环境光，干净地替换原视频中杂乱的背景。
+  3. `<Picture 3>` **角色面部特写** — 精确锁定面部比例。
+- **头部遮罩动作引导（`MiniMaxH3AddGuide`）**：从第 0 帧注入 24 fps 的源视频（帧数对齐至 `17n+5`），并遮罩头部，避免原人物的面部特征混入，同时精确保留手部动作、肩部动作和整体节奏。由 `minimax_h3_motion_transfer_v1.0_ref2va.safetensors` + 10Eros PRISM2（LCM 6 步）驱动。
+- **直接升级至 4K**：第一阶段的动作通过审核后，使用 `--stage hd4k` 复用该阶段保存的潜空间检查点，运行同一套 **3D 潜空间 1088p → 16 GB 显存分块二采 → RIFE 4.26 + RelayVSR 4K48** 流程。
+
+### 原始视频与 Flichara 动作迁移对比（4K 输出）
+
+<div align="center">
+
+![原始视频与 Flichara 4K 动作迁移效果对比](docs/images/05_motion_transfer_demo.gif)
+
+*左：原始视频（背景杂乱，表演者不同） · 右：通过 AddGuide + 4K48 流程替换角色和场景后的效果，手势、姿态和动作节奏与原视频精确同步。*
+
+</div>
+
+---
+
 ## 支持的平台与硬件档位
 
 <a id="supported-platforms"></a>

@@ -62,6 +62,29 @@ flowchart LR
 
 ---
 
+## AddGuide Motion Transfer (Swap Character & Swap Scene)
+
+Beyond pure reference generation (Ref2VA), this skill includes our production **AddGuide Motion Transfer** workflow (`workflows/05_addguide_motion_transfer.json`) to transfer exact dance/action timing, hand gestures, and camera framing from any source video onto your own character in a brand-new scene:
+
+- **3 Reference Images (`MiniMaxH3ReferenceToVideo`)**:
+  1. `<Picture 1>` **Character Four-View Sheet** — locks outfit texture, body proportions, and multi-angle consistency.
+  2. `<Picture 2>` **Empty Scene Image** — supplies the brand-new background and ambient lighting (removes messy original backgrounds cleanly).
+  3. `<Picture 3>` **Character Face Close-Up** — locks exact facial proportions.
+- **Head-Masked Motion Guide (`MiniMaxH3AddGuide`)**: Injects the 24fps (`17n+5` frame-aligned) source video at frame 0 with head masking so original facial features never bleed through while hands, shoulders, and motion rhythm stay tightly locked, driven by `minimax_h3_motion_transfer_v1.0_ref2va.safetensors` + 10Eros PRISM2 (LCM 6-step).
+- **Direct 4K Upgrade**: Once Stage 1 motion passes review, reuse its saved latent checkpoint with `--stage hd4k` to run the exact same **3D Latent 1088p → 16G Chunked Second Pass → RIFE 4.26 + RelayVSR 4K48** pipeline.
+
+### Original Source Video vs. Flichara Motion Transfer (4K Output)
+
+<div align="center">
+
+![Original Source Video vs Flichara Motion Transfer 4K](docs/images/05_motion_transfer_demo.gif)
+
+*Left: Raw source video (cluttered background, different performer) · Right: Character & scene swapped via AddGuide + 4K48 pipeline — hand gestures, posture, and timing stay tightly locked.*
+
+</div>
+
+---
+
 ## Supported Platforms & Hardware Tiers
 
 ### Supported Platforms

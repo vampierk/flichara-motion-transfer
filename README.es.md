@@ -64,6 +64,29 @@ flowchart LR
 
 ---
 
+## Transferencia de movimiento con AddGuide (sustitución de personaje y escena)
+
+Además de la generación solo con referencias (Ref2VA), esta skill incluye nuestro flujo de producción de **transferencia de movimiento con AddGuide** (`workflows/05_addguide_motion_transfer.json`). Puedes reproducir con precisión el ritmo del baile o de la acción, los gestos de las manos y el encuadre de cualquier vídeo de origen con tu propio personaje en una escena completamente nueva.
+
+- **3 imágenes de referencia (`MiniMaxH3ReferenceToVideo`)**:
+  1. `<Picture 1>` **Hoja de personaje con cuatro vistas** — fija la textura del vestuario y las proporciones del cuerpo, y mantiene la coherencia del personaje desde distintos ángulos.
+  2. `<Picture 2>` **Imagen de la escena vacía** — aporta el nuevo fondo y la iluminación ambiental, y permite sustituir limpiamente el fondo recargado del original.
+  3. `<Picture 3>` **Primer plano del rostro del personaje** — fija con precisión las proporciones faciales.
+- **Guía de movimiento con máscara en la cabeza (`MiniMaxH3AddGuide`)**: introduce el vídeo de origen a 24 fps desde el fotograma 0, con el número de fotogramas ajustado a `17n+5`. La máscara impide que aparezcan los rasgos faciales de la persona del vídeo original y permite conservar con precisión el movimiento de las manos y los hombros, así como el ritmo de la acción. Utiliza `minimax_h3_motion_transfer_v1.0_ref2va.safetensors` + 10Eros PRISM2 (LCM de 6 pasos).
+- **Escalado directo a 4K**: una vez aprobado el movimiento de la etapa 1, reutiliza el punto de control latente guardado con `--stage hd4k` para ejecutar el mismo flujo de trabajo **generación a 1088p en el espacio latente 3D → segunda pasada por bloques con 16 GB de VRAM → RIFE 4.26 + RelayVSR 4K48**.
+
+### Comparación del vídeo original con la transferencia de movimiento de Flichara (salida en 4K)
+
+<div align="center">
+
+![Comparación del vídeo original con la transferencia de movimiento de Flichara en 4K](docs/images/05_motion_transfer_demo.gif)
+
+*Izquierda: vídeo original sin procesar (fondo recargado y otra persona en escena) · Derecha: personaje y escena sustituidos con el flujo de trabajo AddGuide + 4K48. Los gestos de las manos, la postura y el ritmo se mantienen fieles al original.*
+
+</div>
+
+---
+
 ## Plataformas compatibles y perfiles de hardware
 
 <a id="supported-platforms"></a>
