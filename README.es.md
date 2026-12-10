@@ -116,7 +116,7 @@ Además de la generación basada solo en referencias (Ref2VA), esta habilidad in
 
 ### Demostración 16:9 a ancho completo: referencias · vídeo original · salida 4K48 de Flichara
 
-https://github.com/user-attachments/assets/f9d32d31-4096-4045-8749-2360e55879ee
+https://github.com/user-attachments/assets/de503609-e2fe-4cb8-84e9-a32ff26fd568
 
 *Izquierda: hoja de cuatro vistas de Flichara y escena de destino vacía · Centro: vídeo original · Derecha: personaje y escena sustituidos con AddGuide y salida en 4K48. Se mantienen los movimientos de los dedos, los giros de muñeca y el ritmo del original.*
 

@@ -116,7 +116,7 @@ flowchart LR
 
 ### 全宽 16:9 演示：输入参考 · 原视频 · Flichara 4K48 输出
 
-https://github.com/user-attachments/assets/f9d32d31-4096-4045-8749-2360e55879ee
+https://github.com/user-attachments/assets/de503609-e2fe-4cb8-84e9-a32ff26fd568
 
 *左：Flichara 角色四视图和目标场景空镜 · 中：原始视频 · 右：经 AddGuide 换人换景并输出为 4K48，手指动作、手腕转动和节拍均与原片对齐。*
 

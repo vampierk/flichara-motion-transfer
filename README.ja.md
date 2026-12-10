@@ -116,7 +116,7 @@ flowchart LR
 
 ### 全幅 16:9 デモ：参照素材 · 元動画 · Flichara の 4K48 出力
 
-https://github.com/user-attachments/assets/f9d32d31-4096-4045-8749-2360e55879ee
+https://github.com/user-attachments/assets/de503609-e2fe-4cb8-84e9-a32ff26fd568
 
 *左：Flichara のキャラクター 4 ビューと人物のいない背景 · 中央：元動画 · 右：AddGuide でキャラクターとシーンを差し替えた 4K48 出力。指先や手首のひねり、動きのタイミングまで元動画に揃えています。*
 

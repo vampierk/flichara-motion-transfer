@@ -116,7 +116,7 @@ Beyond pure reference generation (Ref2VA), this skill ships our production **Add
 
 ### Full-Width 16:9 Showcase: Reference Inputs · Original Video · Flichara 4K48 Output
 
-https://github.com/user-attachments/assets/f9d32d31-4096-4045-8749-2360e55879ee
+https://github.com/user-attachments/assets/de503609-e2fe-4cb8-84e9-a32ff26fd568
 
 *Left: Flichara character four-view + target empty scene · Center: Raw source video · Right: Character & scene swapped via AddGuide + 4K48 pipeline — every finger, wrist twist, and beat stays tightly locked.*
 

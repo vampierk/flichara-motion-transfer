@@ -116,7 +116,7 @@ flowchart LR
 
 ### 전체 너비 16:9 데모: 참조 입력 · 원본 영상 · Flichara 4K48 출력
 
-https://github.com/user-attachments/assets/f9d32d31-4096-4045-8749-2360e55879ee
+https://github.com/user-attachments/assets/de503609-e2fe-4cb8-84e9-a32ff26fd568
 
 *왼쪽: Flichara 캐릭터 4면 시트와 인물이 없는 대상 장면 · 가운데: 원본 영상 · 오른쪽: AddGuide로 캐릭터와 장면을 교체한 4K48 결과. 손가락 동작과 손목 회전, 동작의 박자까지 원본과 일치합니다.*
 
