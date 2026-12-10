@@ -75,13 +75,9 @@ Beyond pure reference generation (Ref2VA), this skill includes our production **
 
 ### Original Source Video vs. Flichara Motion Transfer (4K Output)
 
-<div align="center">
-
-![Original Source Video vs Flichara Motion Transfer 4K](docs/images/05_motion_transfer_demo.gif)
+https://github.com/user-attachments/assets/2b1a53a9-7b35-4d22-a749-e14608ce98e8
 
 *Left: Raw source video (cluttered background, different performer) · Right: Character & scene swapped via AddGuide + 4K48 pipeline — hand gestures, posture, and timing stay tightly locked.*
-
-</div>
 
 ---
 

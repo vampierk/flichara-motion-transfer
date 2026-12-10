@@ -77,13 +77,9 @@ flowchart LR
 
 ### 原始视频与 Flichara 动作迁移对比（4K 输出）
 
-<div align="center">
-
-![原始视频与 Flichara 4K 动作迁移效果对比](docs/images/05_motion_transfer_demo.gif)
+https://github.com/user-attachments/assets/2b1a53a9-7b35-4d22-a749-e14608ce98e8
 
 *左：原始视频（背景杂乱，表演者不同） · 右：通过 AddGuide + 4K48 流程替换角色和场景后的效果，手势、姿态和动作节奏与原视频精确同步。*
-
-</div>
 
 ---
 

@@ -77,13 +77,9 @@ flowchart LR
 
 ### 元動画と Flichara のモーション転写の比較（4K 出力）
 
-<div align="center">
-
-![元動画と Flichara の 4K モーション転写の比較](docs/images/05_motion_transfer_demo.gif)
+https://github.com/user-attachments/assets/2b1a53a9-7b35-4d22-a749-e14608ce98e8
 
 *左：未加工の元動画（背景が雑然としており、演者も異なる） · 右：AddGuide + 4K48 パイプラインでキャラクターとシーンを差し替えた結果。手の動き、姿勢、タイミングは元動画に正確にそろっています。*
-
-</div>
 
 ---
 
