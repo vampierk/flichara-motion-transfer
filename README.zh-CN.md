@@ -135,6 +135,23 @@ Ref2VA 和动作迁移能否保持角色一致，最取决于**角色参考板�
 
 ![Flichara AI 服装库](docs/images/flichara_outfit_library.png)
 
+### 4. 配套 MCP 插件（`flichara-marketplace`）——智能生图分流不中断
+如果你的 AI 智能体**没有自带生图工具**，或者你想在生图环节自由选择用 **Flichara MCP** 还是 **Agent 自带生图工具**，可直接安装我们的官方配套插件 [**`vampierk/flichara-marketplace`**](https://github.com/vampierk/flichara-marketplace)（远程 HTTP MCP：`https://flichara.com/mcp`，零本地依赖）：
+
+```bash
+# Codex
+codex plugin marketplace add https://github.com/vampierk/flichara-marketplace.git --ref main
+codex plugin add flichara@flichara
+
+# Claude Code
+/plugin marketplace add vampierk/flichara-marketplace
+/plugin install flichara@flichara
+```
+
+- **Agent 无自带生图工具时**：`SKILL.md` 会自动引导启动并接入 `flichara` MCP 插件（或打开 `flichara.com` 网页端），确保工作流绝不中断。
+- **Agent 有自带生图工具时**：每次需要生成角色四视图、换装或场景空镜前，都会先弹出选项让你决定用 **Flichara MCP**、**Agent 自带生图工具**，还是使用本地图片。
+- **计费说明**：Flichara MCP 仅支持付费积分模型（`GPT Image 2.6` / `Seedream 5.0 Pro`，生成失败自动全额退还积分），不支持免费模型；如需体验免费模型或姿势/体重白模调节，可直接调用 `open_charaforge` 前往 [flichara.com](https://flichara.com) 网页工作台。
+
 ---
 
 ## 输出文件一览

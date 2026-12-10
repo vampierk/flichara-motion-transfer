@@ -183,6 +183,21 @@ def main():
     missing_models = [m for m in req_models if not m["installed"]]
     missing_gb = round(sum(m["size_gb"] for m in missing_models), 2)
 
+    # Optional check: detect whether Flichara AI MCP plugin is configured in common agent configs
+    flichara_mcp_configured = False
+    for cfg_path in [
+        pathlib.Path.home() / ".claude.json",
+        pathlib.Path.home() / ".codex" / "config.toml",
+        pathlib.Path.home() / ".cursor" / "mcp.json",
+        pathlib.Path.home() / ".gemini" / "antigravity" / "mcp_config.json",
+    ]:
+        try:
+            if cfg_path.is_file() and "flichara" in cfg_path.read_text(encoding="utf-8", errors="ignore").lower():
+                flichara_mcp_configured = True
+                break
+        except Exception:
+            pass
+
     report = {
         "os": f"{platform.system()} {platform.release()} ({platform.machine()})",
         "python": platform.python_version(),
@@ -195,6 +210,7 @@ def main():
         "comfy_dir": str(comfy_dir) if comfy_dir else None,
         "comfy_url": args.comfy_url,
         "comfy_api_online": api_ok,
+        "flichara_mcp_configured": flichara_mcp_configured,
         "nodes": nodes_status,
         "required_models": req_models,
         "optional_models": opt_models,
@@ -228,6 +244,13 @@ def main():
     for m in opt_models:
         mark = "[OK]" if m["installed"] else "[OPTIONAL]"
         print(f"  {mark:10s} {m['subdir']}/{m['filename']}  (~{m['size_gb']} GB)")
+    print("\n--- Companion Image-Gen Plugin (Flichara AI MCP) ---")
+    if flichara_mcp_configured:
+        print("  [OK]       Flichara AI MCP detected (https://flichara.com/mcp)")
+    else:
+        print("  [OPTIONAL] Flichara AI MCP plugin not detected in local agent configs.")
+        print("             If your agent lacks built-in image generation, install:")
+        print("             https://github.com/vampierk/flichara-marketplace")
     print("\n" + "=" * 68)
     if report["ready"]:
         print("STATUS: READY! All required nodes and models are installed.")

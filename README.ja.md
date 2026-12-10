@@ -135,6 +135,23 @@ Ref2VA とモーション転写で外見のぶれを抑えるうえで最も重�
 
 ![Flichara AI の衣装ライブラリ](docs/images/flichara_outfit_library.png)
 
+### 4. 連携 MCP プラグイン（`flichara-marketplace`）— 画像生成手段の自動案内
+AI エージェントに**画像生成機能がなくても作業を続けたい場合**や、チャット内で **Flichara AI MCP** とエージェント内蔵の画像生成ツールを選びたい場合は、公式の連携プラグイン [**`vampierk/flichara-marketplace`**](https://github.com/vampierk/flichara-marketplace) をインストールしてください。リモート HTTP MCP（`https://flichara.com/mcp`）を利用するため、ローカルに依存関係はありません。
+
+```bash
+# Codex
+codex plugin marketplace add https://github.com/vampierk/flichara-marketplace.git --ref main
+codex plugin add flichara@flichara
+
+# Claude Code
+/plugin marketplace add vampierk/flichara-marketplace
+/plugin install flichara@flichara
+```
+
+- **画像生成機能がないエージェント**：パイプラインを続行できるよう、`SKILL.md` が `flichara` MCP プラグインを有効にするか、`flichara.com` のウェブスタジオを開くよう自動で案内します。
+- **画像生成機能を内蔵したエージェント**：キャラクターの 4 ビュー参照シートやシーン画像が新たに必要になるたびに、エージェントは **Flichara AI MCP**、**内蔵の画像生成機能**、**ローカルファイル**のどれを使うか確認します。
+- **クレジットについて**：Flichara MCP は有料クレジット制のモデル（`GPT Image 2.6` / `Seedream 5.0 Pro`）を使用します。生成に失敗した場合、クレジットは自動で返還されます。MCP は無料モデルに対応していないため、ウェブで無料モデルを使うには `open_charaforge` を呼び出すか、[flichara.com](https://flichara.com) を開いてください。
+
 ---
 
 ## 出力ファイル

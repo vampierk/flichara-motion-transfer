@@ -135,6 +135,23 @@ Cambia de vestuario con **casi 1.000 atuendos seleccionados**, configura **6 tip
 
 ![Biblioteca de atuendos de Flichara AI](docs/images/flichara_outfit_library.png)
 
+### 4. Complemento MCP (`flichara-marketplace`) — Selección guiada del método de generación de imágenes
+Si tu agente de IA **no tiene un generador de imágenes integrado** y quieres que el flujo de trabajo siga adelante, o si prefieres elegir entre **Flichara AI MCP** y el generador integrado de tu agente directamente desde el chat, instala nuestro complemento oficial [**`vampierk/flichara-marketplace`**](https://github.com/vampierk/flichara-marketplace). Se conecta por HTTP al servidor MCP remoto (`https://flichara.com/mcp`) y no requiere dependencias locales.
+
+```bash
+# Codex
+codex plugin marketplace add https://github.com/vampierk/flichara-marketplace.git --ref main
+codex plugin add flichara@flichara
+
+# Claude Code
+/plugin marketplace add vampierk/flichara-marketplace
+/plugin install flichara@flichara
+```
+
+- **Agente sin generación de imágenes**: `SKILL.md` te pide automáticamente que actives el complemento MCP `flichara` o que abras el estudio web de `flichara.com` para que puedas continuar.
+- **Agente con generación de imágenes integrada**: cada vez que un paso requiere una nueva hoja de cuatro vistas de un personaje o una imagen de escena, el agente te pide que elijas entre **Flichara AI MCP**, el **generador de imágenes integrado** o **archivos locales**.
+- **Facturación**: Flichara MCP usa modelos que consumen créditos de pago (`GPT Image 2.6` / `Seedream 5.0 Pro`). Si la generación falla, los créditos se devuelven automáticamente. MCP no admite modelos gratuitos. Para usar los modelos gratuitos de la web, llama a `open_charaforge` o visita [flichara.com](https://flichara.com).
+
 ---
 
 ## Archivos de salida

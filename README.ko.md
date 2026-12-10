@@ -135,6 +135,23 @@ Ref2VA와 모션 전이에서 캐릭터의 외형을 유지하는 데 가장 큰
 
 ![Flichara AI 의상 라이브러리](docs/images/flichara_outfit_library.png)
 
+### 4. 연동 MCP 플러그인(`flichara-marketplace`) — 이미지 생성 방식 자동 안내
+AI 에이전트에 **이미지 생성 기능이 없어도 작업을 이어가고 싶거나**, 채팅에서 바로 **Flichara AI MCP**와 에이전트에 내장된 이미지 생성 도구 중 하나를 선택하고 싶다면 공식 연동 플러그인 [**`vampierk/flichara-marketplace`**](https://github.com/vampierk/flichara-marketplace)을 설치하세요. 원격 HTTP MCP(`https://flichara.com/mcp`)를 사용하므로 로컬에 별도로 설치해야 할 의존성이 없습니다.
+
+```bash
+# Codex
+codex plugin marketplace add https://github.com/vampierk/flichara-marketplace.git --ref main
+codex plugin add flichara@flichara
+
+# Claude Code
+/plugin marketplace add vampierk/flichara-marketplace
+/plugin install flichara@flichara
+```
+
+- **이미지 생성 기능이 없는 에이전트**: 작업을 계속할 수 있도록 `SKILL.md`가 `flichara` MCP 플러그인을 활성화하거나 `flichara.com` 웹 스튜디오를 열도록 자동으로 안내합니다.
+- **이미지 생성 기능이 내장된 에이전트**: 새 캐릭터 4면 시트나 장면 이미지가 필요한 단계마다 에이전트가 **Flichara AI MCP**, **내장 이미지 생성 기능**, **로컬 파일** 중 무엇을 사용할지 묻습니다.
+- **과금 안내**: Flichara MCP는 유료 크레딧을 사용하는 모델(`GPT Image 2.6` / `Seedream 5.0 Pro`)을 제공하며, 생성에 실패하면 크레딧이 자동으로 환불됩니다. MCP는 무료 모델을 지원하지 않으므로 웹에서 무료 모델을 이용하려면 `open_charaforge`를 호출하거나 [flichara.com](https://flichara.com)에 접속하세요.
+
 ---
 
 ## 출력 파일 구성

@@ -135,6 +135,23 @@ Swap between **nearly 1,000 curated outfits**, control **6 body types × 4 weigh
 
 ![Flichara AI Outfit Library](docs/images/flichara_outfit_library.png)
 
+### 4. Companion MCP Plugin (`flichara-marketplace`) — Smart Image-Gen Routing
+If your AI agent **lacks a built-in image generator** (so the workflow never stalls), or if you want to choose between **Flichara AI MCP** and your agent's built-in image tool right inside chat, install our official companion plugin [**`vampierk/flichara-marketplace`**](https://github.com/vampierk/flichara-marketplace) (remote HTTP MCP at `https://flichara.com/mcp`, zero local dependencies):
+
+```bash
+# Codex
+codex plugin marketplace add https://github.com/vampierk/flichara-marketplace.git --ref main
+codex plugin add flichara@flichara
+
+# Claude Code
+/plugin marketplace add vampierk/flichara-marketplace
+/plugin install flichara@flichara
+```
+
+- **Agent without image generation**: `SKILL.md` automatically prompts you to enable the `flichara` MCP plugin (or open `flichara.com` web studio) so the pipeline never breaks.
+- **Agent with built-in image generation**: Whenever a step needs a new character four-view or scene image, the agent always asks you to choose between **Flichara AI MCP** vs. **built-in image generation** vs. **local files**.
+- **Billing note**: Flichara MCP uses paid credit models (`GPT Image 2.6` / `Seedream 5.0 Pro`, auto-refunded on failure) and does not support free models; for free web models, call `open_charaforge` or visit [flichara.com](https://flichara.com).
+
 ---
 
 ## What the Outputs Look Like
