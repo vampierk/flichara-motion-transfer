@@ -13,7 +13,7 @@
 [![Powered by Flichara AI](https://img.shields.io/badge/Character%20Studio%20%26%20MCP-Flichara%20AI-EF4444?style=flat-square)](https://flichara.com)
 [![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](#license)
 
-![Flichara MiniMax H3 4K 工作流程](docs/images/01_hero_pipeline.png)
+![Flichara MiniMax H3 4K 工作流程](docs/images/01_hero_pipeline_zh.png)
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md)
 
@@ -71,7 +71,7 @@ python3 scripts/check_env.py --comfy-url http://127.0.0.1:8188
 ## 工作原理（适配 16 GB 显存的四阶段 4K 架构）
 
 <p align="center">
-  <img src="docs/images/02_architecture_vertical.png" alt="4-Stage MiniMax H3 4K48 Pipeline Architecture" width="680" />
+  <img src="docs/images/02_architecture_vertical_zh.png" alt="MiniMax H3 四阶段 4K48 架构" width="680" />
 </p>
 
 各阶段分工明确。**阶段 1 始终会暂停，等待人工审片**，以免在效果不佳的种子上浪费 1088p 或 4K 的 GPU 算力：
