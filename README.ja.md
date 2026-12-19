@@ -10,7 +10,6 @@
 [![VRAM](https://img.shields.io/badge/VRAM-16GB%20%7C%2024GB%2B-10B981?style=flat-square)](#hardware-tiers)
 [![Pipeline](https://img.shields.io/badge/Pipeline-4%20Stages%20%C2%B7%201088p%20%E2%86%92%204K48-0F172A?style=flat-square)](#how-it-works)
 [![Agents](https://img.shields.io/badge/Agents-Claude%20Code%20%7C%20Cursor%20%7C%20Codex%20%7C%20Antigravity-7C3AED?style=flat-square)](#quick-install)
-[![Powered by Flichara AI](https://img.shields.io/badge/Character%20Studio%20%26%20MCP-Flichara%20AI-EF4444?style=flat-square)](https://flichara.com)
 [![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](#license)
 
 ![Flichara MiniMax H3 4K パイプライン](docs/images/01_hero_pipeline.png)
@@ -20,6 +19,36 @@
 [中国語の図解チュートリアル](docs/使用教程_图文版.md) · [Flichara AI Studio](https://flichara.com) · [ワークフロー JSON](workflows/) · [プロンプトテンプレート](templates/)
 
 </div>
+
+## v2.0 · 2つのモード
+
+| AddGuide | RTX 5070 Ti → 4K48 | 画質と処理工程 |
+|---|---|---|
+| **オリジナル版・肌の質感を重視** `original` | 28m19s (FP16) / 26m56s (INT8) | ComfyUI · AddGuide ×4 + SageAttention → 3D → FP16 VAE → RIFE 48fps → RelayVSR ×2. FP16 本来の毛穴と肌色を維持。Tela と CodecOPSD は不要。 |
+| **高速版** `fast` · G5-v3 | **9m05s · 3.12×** (vs FP16) | Tela (Spark OFF, 全密度) + CodecOPSD → ComfyUI 3D → [INT8 ConvRot VAE](workflows/03a_hd_second_pass_save_fast.json) → RIFE 48fps → Tela 4K48 → sRGB (0.1s, stream copy). 肌色と微細な質感が FP16 とわずかに異なります。 |
+
+fast の最初と最後の処理は外部の Tela で行い、中間工程をスクリプトで実行します。 [SKILL.md](SKILL.md) · `python3 scripts/run_pipeline.py --profile fast`
+
+<a id="quick-install"></a>
+### エージェントに一文送ってインストール
+
+**オリジナル版・肌の質感を重視**
+
+```text
+https://github.com/vampierk/flichara-motion-transfer の SKILL.md に従い環境を確認し、v2.0 の original だけをインストールしてください。
+```
+
+**高速版**
+
+```text
+https://github.com/vampierk/flichara-motion-transfer の SKILL.md に従い v2.0 の fast をインストールし、Tela、CodecOPSD、INT8 ConvRot VAE を確認してください。
+```
+
+**original / fast**
+
+```text
+https://github.com/vampierk/flichara-motion-transfer の SKILL.md に従い環境を自動診断し、original と fast のどちらにするか私に聞いてから選んだ版をインストールしてください。
+```
 
 ---
 
@@ -41,16 +70,6 @@ AI エージェント（**Claude Code**、**Cursor**、**Codex**、**Antigravity
 4. **AddGuide によるキャラクター・シーン差し替えとモーション転写** — 任意の元動画の振り付け、指の動き、カメラのフレーミングを、新しいシーンに配置した自分のキャラクターに正確に転写し、そのまま同じ 4K パイプラインに渡します。
 
 ---
-
-<a id="quick-install"></a>
-## 60 秒でインストール（AI エージェントにコピー＆ペースト）
-
-ノード探し、JSON の編集、モデルの配置先の確認はエージェントに任せられます。次のプロンプトを **Claude Code**、**Cursor**、**Codex**、**Antigravity** のいずれかに貼り付けてください。
-
-```text
-https://github.com/vampierk/flichara-motion-transfer のエージェントスキル `flichara-motion-transfer` をインストールして有効にしてください。
-インストールが終わったら、すぐに SKILL.md のフェーズ 1 に従い、`python3 scripts/check_env.py` を実行して私のマシンと ComfyUI 環境を確認してください。利用できるものと不足しているものを一覧にし、不足しているノードやモデルをインストールする前に私の確認を取ってください。準備が整ったら、初回のテスト実行を案内してください。
-```
 
 ### 手動インストール（任意）
 
@@ -78,11 +97,11 @@ python3 scripts/check_env.py --comfy-url http://127.0.0.1:8188
 
 | ステージと解像度 | ワークフロー | 主な設定 | 目的 |
 | :--- | :--- | :--- | :--- |
-| **1 · 第 1 パス**<br>`1088×608` · `608×1088` | [01_ref2va](workflows/01_ref2va_first_pass.json)<br>[05_addguide](workflows/05_addguide_motion_transfer.json) | 10Eros PRISM2 (int8HQ) · LCM 6 ステップ · ネイティブ形式のチェックポイントを保存 | 約 100 秒でプレビューを生成し、拡大前に構図、演技、顔の一貫性を確認 |
+| **1 · 第 1 パス**<br>`1088×608` · `608×1088` | [01_ref2va](workflows/01_ref2va_first_pass.json) | 10Eros PRISM2 (int8HQ) · LCM 6 ステップ · ネイティブ形式のチェックポイントを保存 | 約 100 秒でプレビューを生成し、拡大前に構図、演技、顔の一貫性を確認 |
 | **2 · 3D 潜在空間で拡大**<br>`1920×1088` · `1088×1920` | [02_latent_3d](workflows/02_latent_upscale_3d.json) | 3D Latent Upscaler (fp16) (`honor_dimensions_exp`) | 3D 潜在空間で直接拡大し、画素補間によるぼけを回避 |
-| **3A · 分割 HD 第 2 パス（保存）**<br>`1920×1088` · `1088×1920` | [03a_hd_save](workflows/03a_hd_second_pass_save.json) | SolAttn (int8) + LowVRAM(8) + ChunkFFN(8) + 時間窓 `85/17` · **空間方向はフレーム全体を処理（タイルの継ぎ目なし）** · 3 ステップ · `denoise=0.30` · `locked_input_audio` | VRAM 16 GB で自然なマット肌の毛穴、まつ毛、布地の質感を復元し、潜在表現のチェックポイントを保存して後段のデコードに渡す |
+| **3A · 分割 HD 第 2 パス（保存）**<br>`1920×1088` · `1088×1920` | [03a_hd_save](workflows/03a_hd_second_pass_save.json) | SolAttn (int8) + LowVRAM(8) + ChunkFFN(8) + 時間窓 ``full_clip_safe`` · **空間方向はフレーム全体を処理（タイルの継ぎ目なし）** · 3 ステップ · `denoise=0.30` · `locked_input_audio` | VRAM 16 GB で自然なマット肌の毛穴、まつ毛、布地の質感を復元し、潜在表現のチェックポイントを保存して後段のデコードに渡す |
 | **3B · 独立した 1088p デコード**<br>`1920×1088` · `1088×1920` | [03b_decode](workflows/03b_hd_second_pass_decode.json) | `POST /free` で拡散モデルとテキストエンコーダーが使用する約 35 GB の RAM を解放してから `VAEDecodeTiled`（`temporal_size=16`）を実行 | システム RAM 32～52 GB のマシンで 1088p の VAE デコード時に起こるメモリ不足を解消 |
-| **4 · 4K48 書き出し**<br>`3840×2176` · `2176×3840` | [04_relayvsr](workflows/04_relayvsr_4k.json) | RelayVSR ×2（`detail=0.1`）+ 任意で `RIFE 4.26` による 2 倍のフレーム補間（`24→48fps`） | 過度なシャープ処理でプラスチックのように見えるのを防ぎ、鮮明で自然な 4K 映像に仕上げる |
+| **4 · 4K48 書き出し**<br>`3840×2176` · `2176×3840` | [04_relayvsr](workflows/04_relayvsr_4k.json) | RIFE 4.26 ×2 (24 → 48 fps) → RelayVSR ×2 (`detail=0.1`) | 過度なシャープ処理でプラスチックのように見えるのを防ぎ、鮮明で自然な 4K 映像に仕上げる |
 
 ### キャラクターの一貫性を保つルール
 
@@ -101,11 +120,10 @@ python3 scripts/check_env.py --comfy-url http://127.0.0.1:8188
 
 参照画像のみで生成する Ref2VA に加え、制作向けの **AddGuide モーション転写**（`workflows/05_addguide_motion_transfer.json`）を同梱しています。任意の元動画の振り付け、指の動き、手首の角度、フレーミングを、**新しいシーン**の**自分のキャラクター**に正確に転写します。
 
-- **3 枚の参照画像（`MiniMaxH3ReferenceToVideo`）**
+- **`MiniMaxH3ReferenceToVideo` · 2 × 🖼**
   1. `<Picture 1>` **キャラクターの 4 ビューシート** — 衣装の質感、体の比率、側面と背面の一貫性を保ちます。
   2. `<Picture 2>` **人物のいない差し替え先シーン** — 新しい環境と環境光を指定し、元動画の雑然とした背景をきれいに置き換えます。
-  3. `<Picture 3>` **キャラクターの顔のアップ** — 顔の各部の比率を正確に保ちます。
-- **頭部をマスクしたモーションガイド（`MiniMaxH3AddGuide`）** — 頭部をマスクした `24 fps` の元動画（フレーム数を `17n+5` に調整）をフレーム 0 から入力します。元の顔立ちが混ざるのを防ぎつつ、手や肩の動き、動作のリズムを忠実に保ちます。`minimax_h3_motion_transfer_v1.0_ref2va.safetensors` + `10Eros PRISM2`（LCM 6 ステップ）を使用します。
+- **頭部をマスクしたモーションガイド（`MiniMaxH3AddGuide`）** — 頭部をマスクした `24 fps` の元動画（フレーム数を `17n+5` に調整）をフレーム 0 から入力します。元の顔立ちが混ざるのを防ぎつつ、手や肩の動き、動作のリズムを忠実に保ちます。`minimax_h3_motion_transfer_v1.0_ref2va.safetensors` + `10Eros PRISM2` · LCM ×4 + SageAttention
 - **そのまま 4K48 にアップグレード** — ステージ 1 の動きを確認したら、`--stage hd4k` で保存済みの潜在チェックポイントを再利用し、同じ **3D 潜在空間で 1088p に拡大 → VRAM 16 GB 向けの分割第 2 パス → RIFE 4.26 + RelayVSR 4K48** パイプラインを実行します。
 
 ### 全幅 16:9 デモ：参照素材 · 元動画 · Flichara の 4K48 出力
@@ -116,41 +134,13 @@ https://github.com/user-attachments/assets/de503609-e2fe-4cb8-84e9-a32ff26fd568
 
 ---
 
-## Flichara AI で一貫性のあるキャラクター素材を用意する
+## [Flichara AI](https://flichara.com)
 
-Ref2VA とモーション転写で外見のぶれを抑えるうえで最も重要なのは、**キャラクターシートの品質と収録するアングル**です。**[Flichara AI](https://flichara.com)** は、ローカル AI 動画制作の前工程でキャラクター素材を用意するためのスタジオです。
-
-### 1. キャラクター合成スタジオ（`flichara.com/studio`）
-顔の参照画像をアップロードし、衣装を選択またはアップロードすると、MiniMax H3 にそのまま渡せるニュートラルグレー背景の**顔アップ＋全身三面図**を生成できます。
+キャラクターの四面図作成、着せ替え、視点間の一貫性維持に対応します。
 
 ![Flichara AI キャラクター合成スタジオ](docs/images/flichara_studio_compose.png)
-
-### 2. 画像 1 枚から 4 ビューの参照シートへ（`flichara.com/reference-sheet`）
-ポートレートや上半身の写真を 1 枚追加するだけで、顔立ちと体の比率を保った **2K・3:2 の 4 ビューシート**（正面の顔アップと、全身の正面・側面・背面）に自動で展開できます。
-
 ![Flichara AI で画像 1 枚から 4 ビューを生成](docs/images/flichara_single_to_4view.png)
-
-### 3. 厳選衣装ライブラリ、体型・体重の調整、MCP による自動化
-**約 1,000 着の厳選衣装**から着せ替え、同じ顔のまま **6 種の体型 × 4 段階の体重（`45 / 52 / 58 / 66 kg`）**を指定できます。**768 種のポーズ指定用マネキン**を閲覧でき、Claude Code、Cursor、Codex に **Flichara MCP** を直接接続して素材を一括生成することもできます。
-
 ![Flichara AI の衣装ライブラリ](docs/images/flichara_outfit_library.png)
-
-### 4. 連携 MCP プラグイン（`flichara-marketplace`）— 画像生成手段の自動案内
-AI エージェントに**画像生成機能がなくても作業を続けたい場合**や、チャット内で **Flichara AI MCP** とエージェント内蔵の画像生成ツールを選びたい場合は、公式の連携プラグイン [**`vampierk/flichara-marketplace`**](https://github.com/vampierk/flichara-marketplace) をインストールしてください。リモート HTTP MCP（`https://flichara.com/mcp`）を利用するため、ローカルに依存関係はありません。
-
-```bash
-# Codex
-codex plugin marketplace add https://github.com/vampierk/flichara-marketplace.git --ref main
-codex plugin add flichara@flichara
-
-# Claude Code
-/plugin marketplace add vampierk/flichara-marketplace
-/plugin install flichara@flichara
-```
-
-- **画像生成機能がないエージェント**：パイプラインを続行できるよう、`SKILL.md` が `flichara` MCP プラグインを有効にするか、`flichara.com` のウェブスタジオを開くよう自動で案内します。
-- **画像生成機能を内蔵したエージェント**：キャラクターの 4 ビュー参照シートやシーン画像が新たに必要になるたびに、エージェントは **Flichara AI MCP**、**内蔵の画像生成機能**、**ローカルファイル**のどれを使うか確認します。
-- **クレジットについて**：Flichara MCP は有料クレジット制のモデル（`GPT Image 2.6` / `Seedream 5.0 Pro`）を使用します。生成に失敗した場合、クレジットは自動で返還されます。MCP は無料モデルに対応していないため、ウェブで無料モデルを使うには `open_charaforge` を呼び出すか、[flichara.com](https://flichara.com) を開いてください。
 
 ---
 
@@ -201,7 +191,6 @@ Static close-up portrait at 29° angle. Only one person is in frame: <Subject 1>
 1. **9:16 の縦型ショートドラマに切り替える** — `scripts/run_pipeline.py` に `--aspect 9:16` を渡すと、ステージ 1 は `608×1088`、ステージ 2/3 は `1088×1920`、ステージ 4 は `2176×3840` に自動で切り替わります。
 2. **激しいアクション、格闘、雨のカットに対応する** — `workflows/01_ref2va_first_pass.json` のステージ 1 のモデルを Singularity V2 Hybrid + Turbo 20 ステップに差し替えると、水滴や素早い格闘動作を鮮明に描写できます。
 3. **ハードカットをまたがず RIFE で 48 fps に補間する** — ステージ 4 の RelayVSR の前に、ハードカットのフレーム番号で分割し、カットごとに `RIFE 4.26` で 2 倍補間します。切り替わりで前後の映像が混ざり、残像が出るのを防ぎます。
-4. **Flichara MCP で素材の一括生成を自動化する** — [Flichara AI](https://flichara.com) の MCP をエージェントに接続し、`run_pipeline.py` を呼び出す前にキャラクターの 4 ビューと衣装バリエーションを自動で生成します。
 
 ---
 
@@ -220,7 +209,7 @@ Static close-up portrait at 29° angle. Only one person is in frame: <Subject 1>
 | VRAM 容量 | 推奨構成 | 実行できる処理 |
 | :--- | :--- | :--- |
 | **VRAM 24 GB 以上**（`3090 / 4090 / 5090 / L4 / A100`） | 高速フルパイプライン | 全 4 段階、AddGuide モーション転写、4K48 出力をスムーズに実行 |
-| **VRAM 16 GB**（`4070 Ti Super / 5070 Ti`） | **16 GB 対応構成（既定）** | `SolAttn int8` + `LowVRAMAttention(8)` + `85/17` の時間分割と、保存・デコードの分離により全 4 段階を実行 |
+| **VRAM 16 GB**（`4070 Ti Super / 5070 Ti`） | **16 GB 対応構成（既定）** | `SolAttn int8` + `LowVRAMAttention(8)` + `full_clip_safe` の時間分割と、保存・デコードの分離により全 4 段階を実行 |
 | **VRAM 16 GB 未満**（`8G / 12G`） | ローカルプレビューとクラウドの併用 | ステージ 1 はローカルでプレビューし、1088p/4K には `--comfy-url` でクラウドまたは Colab の GPU を指定 |
 
 ### 必要なモデル（合計約 46 GB、`install_missing.py` で自動インストール）
@@ -255,6 +244,7 @@ flichara-motion-transfer/
 │   ├── 02_latent_upscale_3d.json           # Stage 2: 3D Latent Upscaler (1088p)
 │   ├── 03a_hd_second_pass_save.json        # Stage 3A: Chunked HD 2nd pass (save latent only)
 │   ├── 03b_hd_second_pass_decode.json      # Stage 3B: Standalone low-RAM 1088p VAE decode
+│   ├── 03a_hd_second_pass_save_fast.json   # G5-v3
 │   ├── 04_relayvsr_4k.json                 # Stage 4: RelayVSR x2 4K upscale (detail=0.1)
 │   └── 05_addguide_motion_transfer.json    # AddGuide swap-character & swap-scene motion transfer
 ├── templates/
@@ -283,17 +273,3 @@ flichara-motion-transfer/
 ワークフロー設定、スクリプト、ドキュメントは **MIT ライセンス**で公開しています。サードパーティーのモデルの重み（MiniMax H3、10Eros PRISM2、Latent Upscaler 3D、RelayVSR、RIFE）には、Hugging Face の各配布元のライセンスが適用されます。
 
 ---
-
-<div align="center">
-
-## キャラクターの一貫性を保つ AI 動画制作に
-
-### **[Flichara AI · flichara.com](https://flichara.com)**
-
-**キャラクターの 4 ビュー · ワンクリックで着せ替えられる 1,000 種以上の衣装 · 6 種の体型 × 4 段階の体重 · 768 種のポーズ用マネキン · MCP 自動化**
-
-`#MiniMaxH3` · `#ComfyUI` · `#MotionTransfer` · `#AIShortDrama` · `#AgentSkill` · `#MCP` · `#FlicharaAI`
-
-<sub>ComfyUI のトラブルシューティングにかかる時間を減らせたら、リポジトリにスターを付けていただけるとうれしいです ⭐️</sub>
-
-</div>

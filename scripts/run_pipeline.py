@@ -74,11 +74,12 @@ def submit_wait(base, graph, tag, dest_path=None):
                             break
                     if found:
                         break
-                if found:
-                    q = urllib.parse.urlencode({k: found[k] for k in ("filename", "subfolder", "type") if k in found})
-                    with urllib.request.urlopen(base.rstrip("/") + "/view?" + q, timeout=180) as r:
-                        pathlib.Path(dest_path).write_bytes(r.read())
-                    print(f"[{tag}] saved -> {dest_path}", flush=True)
+                if not found:
+                    raise RuntimeError(f"[{tag}] No MP4 in ComfyUI output")
+                q = urllib.parse.urlencode({k: found[k] for k in ("filename", "subfolder", "type") if k in found})
+                with urllib.request.urlopen(base.rstrip("/") + "/view?" + q, timeout=180) as r:
+                    pathlib.Path(dest_path).write_bytes(r.read())
+                print(f"[{tag}] saved -> {dest_path}", flush=True)
             return h
         time.sleep(5)
     raise TimeoutError(f"[{tag}] timed out")
@@ -99,21 +100,45 @@ def find_local_ckpt(comfy_dir, prefix):
 
 def main():
     ap = argparse.ArgumentParser(description="Run Flichara MiniMax H3 4K / Motion Transfer pipeline")
+    ap.add_argument("--profile", "--edition", choices=("original", "fast"), default="original",
+                    help="original (default): ComfyUI FP16. fast: G5-v3 hybrid with external Tela stages.")
     ap.add_argument("--mode", choices=["ref2va", "motion"], default="ref2va")
     ap.add_argument("--stage", choices=["first", "hd4k", "all"], default="first")
     ap.add_argument("--aspect", choices=["16:9", "9:16"], default="16:9")
     ap.add_argument("--frames", type=int, default=175, help="Must follow 17n+5 (e.g. 124, 175, 243)")
     ap.add_argument("--seed", type=int, default=20261210)
-    ap.add_argument("--char", required=True, help="Character 4-view image path")
-    ap.add_argument("--scene", required=True, help="Empty scene image path")
-    ap.add_argument("--face", default="", help="Character face close-up (for --mode motion)")
+    ap.add_argument("--char", help="Character 4-view image path")
+    ap.add_argument("--scene", help="Empty scene image path")
+    ap.add_argument("--face", default="", help="Legacy argument, ignored. Use the four-view sheet only.")
     ap.add_argument("--motion-video", default="", help="Masked 24fps motion guide video (for --mode motion)")
-    ap.add_argument("--prompt-file", required=True, help="Path to prompt text file")
-    ap.add_argument("--out", required=True, help="Output directory")
+    ap.add_argument("--prompt-file", help="Path to prompt text file")
+    ap.add_argument("--out", help="Output directory")
     ap.add_argument("--comfy-url", default="http://127.0.0.1:8188")
     ap.add_argument("--comfy-dir", default="", help="Local ComfyUI dir (for auto checkpoint SHA lookup)")
     ap.add_argument("--run-tag", default="flichara_h3")
     args = ap.parse_args()
+
+    fast = args.profile == "fast"
+    if fast and args.stage != "hd4k":
+        print("""G5-v3 | external Tela stages require your build's CLI or UI
+1. Tela AddGuide: Spark OFF, dense attention + CodecOPSD, masked 24fps guide,
+   four-view + scene. Review and export a T8-compatible <tag>_first*.h3latent.safetensors
+   into ComfyUI/output/MiniMaxH3/latent_checkpoints.
+2. ComfyUI 3D -> 03a_hd_second_pass_save_fast.json (no video, full_clip_safe)
+   -> INT8 ConvRot decode -> RIFE 48fps:
+python3 scripts/run_pipeline.py --profile fast --mode motion --stage hd4k --comfy-dir COMFY --run-tag TAG --char four.png --scene scene.png --prompt-file second.txt --out OUT
+3. Tela native RelayVSR x2 detail=0.1: OUT/03_rife48.mp4 -> tela4k.mp4 (48fps).
+4. Lossless sRGB tagging (H.264) and audio remux:
+ffmpeg -i tela4k.mp4 -i OUT/03_rife48.mp4 -map 0:v -map "1:a?" -c copy -bsf:v h264_metadata=transfer_characteristics=13 -color_trc iec61966-2-1 final.mp4
+Plan only. No jobs submitted.""")
+        return
+    for key in ("char", "scene", "prompt_file", "out"):
+        if not getattr(args, key):
+            ap.error("--" + key.replace("_", "-") + " is required")
+    if args.stage != "first" and not args.comfy_dir:
+        ap.error("--comfy-dir is required for checkpoint lookup")
+    if args.mode == "motion" and args.stage != "hd4k" and not args.motion_video:
+        ap.error("--mode motion requires --motion-video for the first pass")
 
     out = pathlib.Path(args.out).expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -123,10 +148,12 @@ def main():
     w2, h2 = (1920, 1088) if args.aspect == "16:9" else (1088, 1920)
 
     obj_info = api(args.comfy_url, "/object_info")
+    if args.mode == "motion" and args.stage != "hd4k" and "MiniMaxH3MemoryEfficientSageAttentionPatch" not in obj_info:
+        ap.error("Install MiniMaxH3MemoryEfficientSageAttentionPatch (3140) before AddGuide")
     char_up = upload_file(args.comfy_url, args.char)
     scene_up = upload_file(args.comfy_url, args.scene)
 
-    state_file = out / "pipeline_state.json"
+    state_file = out / ("pipeline_state_fast.json" if fast else "pipeline_state.json")
     state = json.loads(state_file.read_text()) if state_file.exists() else {}
 
     # Stage 1: First Pass
@@ -148,17 +175,12 @@ def main():
             g1["3392"]["inputs"]["filename_prefix"] = f"video/{args.run_tag}_first"
             submit_wait(args.comfy_url, g1, "01_first_ref2va", out / f"01_first_{w1}x{h1}.mp4")
         else:
-            if not args.face or not args.motion_video:
-                sys.exit("ERROR: --mode motion requires --face and --motion-video")
-            face_up = upload_file(args.comfy_url, args.face)
             vid_up = upload_file(args.comfy_url, args.motion_video)
             g5 = json.loads((WF_DIR / "05_addguide_motion_transfer.json").read_text())
-            if "MiniMaxH3MemoryEfficientSageAttentionPatch" not in obj_info and "3140" in g5:
-                g5["3126"]["inputs"]["model"] = ["5300", 0]
-                del g5["3140"]
+            del g5["5102"], g5["5301"]["inputs"]["ref_images.ref_image_2"]
+            g5["3124"]["inputs"]["sigmas"] = "1.0, 0.923077, 0.8, 0.571429, 0.0"
             g5["5100"]["inputs"]["image"] = char_up
             g5["5101"]["inputs"]["image"] = scene_up
-            g5["5102"]["inputs"]["image"] = face_up
             g5["5200"]["inputs"]["file"] = vid_up
             g5["5301"]["inputs"]["width"] = 864 if args.aspect == "16:9" else 480
             g5["5301"]["inputs"]["height"] = 480 if args.aspect == "16:9" else 864
@@ -174,13 +196,13 @@ def main():
             c1_name, c1_sha = find_local_ckpt(args.comfy_dir, f"{args.run_tag}_first")
             state["ckpt1"] = {"name": c1_name, "sha256": c1_sha}
             state_file.write_text(json.dumps(state, indent=2))
-        print("\n[PAUSE] Stage 1 First Pass complete! Review the preview video before running `--stage hd4k`.", flush=True)
         if args.stage == "first":
+            print("\n[PAUSE] Stage 1 First Pass complete! Review the preview video before running `--stage hd4k`.", flush=True)
             return
 
     # Stages 2 + 3A + /free + 3B + 4 (1088p HD + RelayVSR 4K)
     if args.stage in ("hd4k", "all"):
-        if "ckpt1" not in state:
+        if fast or "ckpt1" not in state:
             if not args.comfy_dir:
                 sys.exit("ERROR: Pass --comfy-dir so we can locate Stage 1 latent checkpoint.")
             c1_name, c1_sha = find_local_ckpt(args.comfy_dir, f"{args.run_tag}_first")
@@ -201,7 +223,9 @@ def main():
         state["ckpt2"] = {"name": c2_name, "sha256": c2_sha}
 
         # Stage 3A: Chunked HD Second Pass (Save Latent Only)
-        g3a = json.loads((WF_DIR / "03a_hd_second_pass_save.json").read_text())
+        workflow = "03a_hd_second_pass_save_fast.json" if fast else "03a_hd_second_pass_save.json"
+        g3a = json.loads((WF_DIR / workflow).read_text(encoding="utf-8"))
+        g3a["3800"]["inputs"]["temporal_strategy"] = "full_clip_safe"
         if "SolAttnPatch" not in obj_info and "3600" in g3a:
             g3a["3610"]["inputs"]["model"] = ["3127", 0]
             del g3a["3600"]
@@ -233,6 +257,10 @@ def main():
         # Stage 3B: Standalone Decode
         v3 = out / f"03_second_{w2}x{h2}.mp4"
         g3b = json.loads((WF_DIR / "03b_hd_second_pass_decode.json").read_text())
+        if fast:
+            for node in g3b.values():
+                if node["inputs"].get("vae_name") == "minimax_h3_video_vae_fp16.safetensors":
+                    node["inputs"]["vae_name"] = g3a["3119"]["inputs"]["vae_name"]
         g3b["10"]["inputs"]["checkpoint_path"] = c3_name
         g3b["10"]["inputs"]["expected_file_sha256"] = c3_sha
         g3b["3392"]["inputs"]["filename_prefix"] = f"video/{args.run_tag}_second"
@@ -243,6 +271,20 @@ def main():
         v3_up = upload_file(args.comfy_url, v3)
         g4 = json.loads((WF_DIR / "04_relayvsr_4k.json").read_text())
         g4["1"]["inputs"]["file"] = v3_up
+        g4["11"] = {"class_type": "FrameInterpolationModelLoader",
+                    "inputs": {"model_name": "rife_v4.26.safetensors"}}
+        g4["12"] = {"class_type": "FrameInterpolate",
+                    "inputs": {"interp_model": ["11", 0], "images": ["2", 0], "multiplier": 2}}
+        g4["9"]["inputs"].update(fps=48.0, audio=["2", 1])
+        if fast:
+            g4["9"]["inputs"]["images"] = ["12", 0]
+            g4["10"]["inputs"]["filename_prefix"] = f"video/{args.run_tag}_rife48"
+            rife = {k: g4[k] for k in ("1", "2", "11", "12", "9", "10")}
+            submit_wait(args.comfy_url, rife, "03_rife48", out / "03_rife48.mp4")
+            print("Continue in Tela with RelayVSR x2, detail=0.1, then remux sRGB.")
+            return
+        for key in ("4", "8"):
+            g4[key]["inputs"]["images"] = ["12", 0]
         g4["10"]["inputs"]["filename_prefix"] = f"video/{args.run_tag}_4k"
         submit_wait(args.comfy_url, g4, "04_relayvsr_4k", out / "04_final_4K.mp4")
         print("\nALL 4 STAGES COMPLETE! Final 4K video saved in:", out, flush=True)

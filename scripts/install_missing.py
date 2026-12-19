@@ -82,14 +82,23 @@ def install_models(comfy_dir, python_exe, use_mirror=False):
 
     api = HfApi()
     models_root = comfy_dir / "models"
-    for repo, substr, subdir, target_name in MODEL_SPECS:
+    specs = list(MODEL_SPECS)
+    from check_env import MOTION_MODELS
+    for folder, filename, _, _ in MOTION_MODELS:
+        repo = "Comfy-Org/MiniMax-H3" if folder == "loras" else "Comfy-Org/frame_interpolation"
+        specs.append((os.getenv(folder.upper() + "_REPO", repo), filename, folder, filename))
+    for repo, substr, subdir, target_name in specs:
         dest_dir = models_root / subdir
         dest_dir.mkdir(parents=True, exist_ok=True)
         final_path = dest_dir / target_name
         if final_path.is_file() and final_path.stat().st_size > 1_000_000:
             print(f"[model cached] {final_path} ({final_path.stat().st_size // (1024*1024)} MB)", flush=True)
             continue
-        files = api.list_repo_files(repo)
+        try:
+            files = api.list_repo_files(repo)
+        except Exception as exc:
+            print(f"[manual] {exc} — supply {final_path}")
+            continue
         matches = [f for f in files if substr in f]
         if not matches:
             print(f"[warn] '{substr}' not found in {repo}; skipping.", flush=True)
@@ -111,12 +120,28 @@ def main():
     ap.add_argument("--hf-mirror", action="store_true", help="Use https://hf-mirror.com (recommended in mainland China)")
     ap.add_argument("--nodes-only", action="store_true", help="Only install custom nodes")
     ap.add_argument("--models-only", action="store_true", help="Only download models")
+    ap.add_argument("--profile", "--edition", choices=("original", "fast"), default="original",
+                    help="original (default): ComfyUI FP16. fast: G5-v3 hybrid with external Tela stages.")
     args = ap.parse_args()
 
     comfy_dir = pathlib.Path(args.comfy_dir).expanduser().resolve()
     if not comfy_dir.is_dir():
         sys.exit(f"ERROR: ComfyUI directory not found: {comfy_dir}")
 
+    print(f"Profile: {args.profile}")
+    if args.profile == "fast":
+        from check_env import FAST_VAE, fast_tools
+        for tool, path in fast_tools().items():
+            print(f"{tool}: {path or 'MISSING'}")
+        print("Install a CodecOPSD-enabled Tela build on the render host. Set TELA_BIN to its executable "
+              "and CODECOPSD_PATH to the installed CodecOPSD module. Disable Spark.")
+        if not args.nodes_only:
+            vae = comfy_dir / "models" / "vae" / FAST_VAE
+            if not vae.is_file() or vae.stat().st_size <= 1_000_000:
+                print(f"[manual] Place the H3 INT8 ConvRot VAE at {vae}")
+    if not args.models_only:
+        print("Check ComfyUI Core frame interpolation and H3 nodes. Original AddGuide requires "
+              "MiniMaxH3MemoryEfficientSageAttentionPatch (3140) and compatible SageAttention.")
     free_gb = shutil.disk_usage(comfy_dir).free / (1024 ** 3)
     if not args.nodes_only and free_gb < 52:
         print(f"[WARN] Only {free_gb:.1f} GB free on {comfy_dir}. Full model download requires ~46 GB free.", flush=True)
@@ -126,7 +151,7 @@ def main():
     if not args.nodes_only:
         install_models(comfy_dir, args.python, use_mirror=args.hf_mirror)
 
-    print("\nALL INSTALL STEPS COMPLETE! Please restart ComfyUI and re-run `python3 scripts/check_env.py`.", flush=True)
+    print(f'Restart ComfyUI and verify with python3 scripts/check_env.py --profile {args.profile} --comfy-dir "{comfy_dir}"')
 
 
 if __name__ == "__main__":

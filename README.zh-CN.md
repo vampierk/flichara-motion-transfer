@@ -10,7 +10,6 @@
 [![VRAM](https://img.shields.io/badge/VRAM-16GB%20%7C%2024GB%2B-10B981?style=flat-square)](#hardware-tiers)
 [![Pipeline](https://img.shields.io/badge/Pipeline-4%20Stages%20%C2%B7%201088p%20%E2%86%92%204K48-0F172A?style=flat-square)](#how-it-works)
 [![Agents](https://img.shields.io/badge/Agents-Claude%20Code%20%7C%20Cursor%20%7C%20Codex%20%7C%20Antigravity-7C3AED?style=flat-square)](#quick-install)
-[![Powered by Flichara AI](https://img.shields.io/badge/Character%20Studio%20%26%20MCP-Flichara%20AI-EF4444?style=flat-square)](https://flichara.com)
 [![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](#license)
 
 ![Flichara MiniMax H3 4K 工作流程](docs/images/01_hero_pipeline_zh.png)
@@ -20,6 +19,36 @@
 [中文图文教程](docs/使用教程_图文版.md) · [Flichara AI 工作室](https://flichara.com) · [工作流 JSON](workflows/) · [提示词模板](templates/)
 
 </div>
+
+## v2.0 · 双档模式
+
+| AddGuide | RTX 5070 Ti → 4K48 | 画质与链路 |
+|---|---|---|
+| **原版原汁原味 · 极致肤质** `original` | 28m19s (FP16) / 26m56s (INT8) | ComfyUI · AddGuide ×4 + SageAttention → 3D → FP16 VAE → RIFE 48fps → RelayVSR ×2. 100% 保留原版 FP16 皮肤毛孔与肤色，零画质妥协，无需 Tela 或 CodecOPSD |
+| **极速版** `fast` · G5-v3 | **9m05s · 3.12×** (vs FP16) | Tela (Spark OFF, 全稠密) + CodecOPSD → ComfyUI 3D → [INT8 ConvRot VAE](workflows/03a_hd_second_pass_save_fast.json) → RIFE 48fps → Tela 4K48 → sRGB (0.1s, stream copy). 肤色与极微纹理较原版 FP16 略有差异 |
+
+极速版由 Tela 执行首尾两段，脚本负责中段。 [SKILL.md](SKILL.md) · `python3 scripts/run_pipeline.py --profile fast`
+
+<a id="quick-install"></a>
+### 一句话发给你的 Agent 一键安装
+
+**原版原汁原味 · 极致肤质**
+
+```text
+请从 https://github.com/vampierk/flichara-motion-transfer 安装 v2.0，按 SKILL.md 自检并只安装原版 original。
+```
+
+**极速版**
+
+```text
+请从 https://github.com/vampierk/flichara-motion-transfer 安装 v2.0，按 SKILL.md 安装极速版 fast 并检查 Tela、CodecOPSD 和 INT8 ConvRot VAE。
+```
+
+**original / fast**
+
+```text
+请从 https://github.com/vampierk/flichara-motion-transfer 加载 SKILL.md，自动检测环境后让我在 original 和 fast 中二选一，再安装所选版本。
+```
 
 ---
 
@@ -41,16 +70,6 @@
 4. **AddGuide 换人换景动作迁移**：把任意源视频的编排、手指动作和取景准确迁移到全新场景中的自有角色，再接入同一套 4K 流程。
 
 ---
-
-<a id="quick-install"></a>
-## 60 秒安装（复制给你的 AI 智能体）
-
-无需手动找节点、改 JSON 或猜测模型目录。把下面的提示词直接粘贴到 **Claude Code**、**Cursor**、**Codex** 或 **Antigravity**：
-
-```text
-请从 https://github.com/vampierk/flichara-motion-transfer 安装并启用智能体技能 `flichara-motion-transfer`。
-安装完成后，请立即按 SKILL.md 中的第一阶段操作，运行 `python3 scripts/check_env.py`，检查我的电脑和 ComfyUI 环境，列出已就绪和缺失的项目。安装缺失的节点或模型前请先征得我的同意，全部就绪后请引导我完成首次试跑。
-```
 
 ### 手动安装（可选）
 
@@ -78,11 +97,11 @@ python3 scripts/check_env.py --comfy-url http://127.0.0.1:8188
 
 | 阶段与分辨率 | 工作流 | 核心配置 | 用途 |
 | :--- | :--- | :--- | :--- |
-| **1 · 首轮生成**<br>`1088×608` · `608×1088` | [01_ref2va](workflows/01_ref2va_first_pass.json)<br>[05_addguide](workflows/05_addguide_motion_transfer.json) | 10Eros PRISM2 (int8HQ) · LCM 6 步 · 保存原生 Latent 检查点 | 约 100 秒生成预览，放大前先确认构图、表演和脸部一致性 |
+| **1 · 首轮生成**<br>`1088×608` · `608×1088` | [01_ref2va](workflows/01_ref2va_first_pass.json) | 10Eros PRISM2 (int8HQ) · LCM 6 步 · 保存原生 Latent 检查点 | 约 100 秒生成预览，放大前先确认构图、表演和脸部一致性 |
 | **2 · 3D 潜空间放大**<br>`1920×1088` · `1088×1920` | [02_latent_3d](workflows/02_latent_upscale_3d.json) | 3D Latent Upscaler (fp16) · `honor_dimensions_exp` | 直接在 3D 潜空间提高分辨率，避免像素插值带来的模糊 |
-| **3A · 分块高清二次处理**<br>`1920×1088` · `1088×1920` | [03a_hd_save](workflows/03a_hd_second_pass_save.json) | SolAttn (int8) + LowVRAM(8) + ChunkFFN(8) · 85/17 时间窗 · 整帧无接缝 · 3 步 `denoise=0.30` | 16 GB 显存恢复哑光肌肤毛孔、睫毛与织物纹理，先存潜变量不解码 |
+| **3A · 分块高清二次处理**<br>`1920×1088` · `1088×1920` | [03a_hd_save](workflows/03a_hd_second_pass_save.json) | SolAttn (int8) + LowVRAM(8) + ChunkFFN(8) · `full_clip_safe` 时间窗 · 整帧无接缝 · 3 步 `denoise=0.30` | 16 GB 显存恢复哑光肌肤毛孔、睫毛与织物纹理，先存潜变量不解码 |
 | **3B · 独立 1088p 解码**<br>`1920×1088` · `1088×1920` | [03b_decode](workflows/03b_hd_second_pass_decode.json) | 先调用 `POST /free` 释放约 35 GB 内存，再执行 `VAEDecodeTiled`（`temporal_size=16`） | 避免 32–52 GB 内存机器在 1088p VAE 解码时发生 OOM 崩溃 |
-| **4 · 输出 4K48**<br>`3840×2176` · `2176×3840` | [04_relayvsr](workflows/04_relayvsr_4k.json) | RelayVSR ×2（`detail=0.1`）+ 可选 RIFE 4.26 2 倍补帧（`24→48fps`） | 输出清晰自然的 4K48 成片，避免过度锐化带来的塑料感 |
+| **4 · 输出 4K48**<br>`3840×2176` · `2176×3840` | [04_relayvsr](workflows/04_relayvsr_4k.json) | RIFE 4.26 ×2 (24 → 48 fps) → RelayVSR ×2 (`detail=0.1`) | 输出清晰自然的 4K48 成片，避免过度锐化带来的塑料感 |
 
 ### 如何保持角色一致（防漂移规则）
 
@@ -101,11 +120,10 @@ python3 scripts/check_env.py --comfy-url http://127.0.0.1:8188
 
 除了纯参考生成（Ref2VA），本技能还提供用于实际制作的 **AddGuide 动作迁移**流程（`workflows/05_addguide_motion_transfer.json`），可将任意源视频的动作编排、手指动作、手腕角度和取景准确迁移到**全新场景**中的**自有角色**：
 
-- **三张参考图（`MiniMaxH3ReferenceToVideo`）**：
+- **`MiniMaxH3ReferenceToVideo` · 2 × 🖼**
   1. `<Picture 1>` **角色四视图**：锁定服装纹理、身体比例和侧面、背面的一致性。
   2. `<Picture 2>` **目标场景空镜**：提供新环境及环境光，干净地替换原本杂乱的背景。
-  3. `<Picture 3>` **角色脸部特写**：准确锁定五官比例。
-- **头部遮罩动作引导（`MiniMaxH3AddGuide`）**：从第 0 帧接入带头部遮罩的 `24 fps` 源视频（帧数对齐到 `17n+5`），隔离原人物五官，同时保留手部和肩部动作及节奏。使用 `minimax_h3_motion_transfer_v1.0_ref2va.safetensors` + `10Eros PRISM2`（LCM 6 步）。
+- **头部遮罩动作引导（`MiniMaxH3AddGuide`）**：从第 0 帧接入带头部遮罩的 `24 fps` 源视频（帧数对齐到 `17n+5`），隔离原人物五官，同时保留手部和肩部动作及节奏。使用 `minimax_h3_motion_transfer_v1.0_ref2va.safetensors` + `10Eros PRISM2` · LCM ×4 + SageAttention
 - **直接升级到 4K48**：阶段 1 动作通过审片后，使用 `--stage hd4k` 复用已保存的潜变量检查点，继续执行同一套 **3D 潜空间放大至 1088p → 16 GB 显存分块二次处理 → RIFE 4.26 + RelayVSR 4K48** 流程。
 
 ### 全宽 16:9 演示：输入参考 · 原视频 · Flichara 4K48 输出
@@ -116,41 +134,13 @@ https://github.com/user-attachments/assets/de503609-e2fe-4cb8-84e9-a32ff26fd568
 
 ---
 
-## 用 Flichara AI 准备一致的角色资产
+## [Flichara AI](https://flichara.com)
 
-Ref2VA 和动作迁移能否保持角色一致，最取决于**角色参考板的质量和覆盖角度**。我们专为本地 AI 视频制作打造了上游角色资产工作室 **[Flichara AI](https://flichara.com)**：
-
-### 1. 角色合成工作室（`flichara.com/studio`）
-上传脸部参考图，再选择或上传服装，即可生成中性灰背景的干净**脸部特写 + 全身三视图**，直接用于 MiniMax H3：
+支持角色四视图、换装和跨视角角色一致性。
 
 ![Flichara AI 角色合成工作室](docs/images/flichara_studio_compose.png)
-
-### 2. 单图转四视图（`flichara.com/reference-sheet`）
-上传任意单张肖像或半身照，即可自动扩展成匹配的 **2K、3:2 四视图**（正脸特写及正、侧、背面全身图），保持脸部身份与身体比例一致：
-
 ![Flichara AI 单图转四视图](docs/images/flichara_single_to_4view.png)
-
-### 3. 精选服装库、体型与体重调节及 MCP 自动化
-可在**近 1,000 套精选服装**中换装，为同一张脸调节 **6 种体型 × 4 个体重档（`45 / 52 / 58 / 66 kg`）**，浏览 **768 个姿势控制人偶**，也可将 **Flichara MCP** 直接接入 Claude Code、Cursor 或 Codex，自动批量生成资产：
-
 ![Flichara AI 服装库](docs/images/flichara_outfit_library.png)
-
-### 4. 配套 MCP 插件（`flichara-marketplace`）——智能生图分流不中断
-如果你的 AI 智能体**没有自带生图工具**，或者你想在生图环节自由选择用 **Flichara MCP** 还是 **Agent 自带生图工具**，可直接安装我们的官方配套插件 [**`vampierk/flichara-marketplace`**](https://github.com/vampierk/flichara-marketplace)（远程 HTTP MCP：`https://flichara.com/mcp`，零本地依赖）：
-
-```bash
-# Codex
-codex plugin marketplace add https://github.com/vampierk/flichara-marketplace.git --ref main
-codex plugin add flichara@flichara
-
-# Claude Code
-/plugin marketplace add vampierk/flichara-marketplace
-/plugin install flichara@flichara
-```
-
-- **Agent 无自带生图工具时**：`SKILL.md` 会自动引导启动并接入 `flichara` MCP 插件（或打开 `flichara.com` 网页端），确保工作流绝不中断。
-- **Agent 有自带生图工具时**：每次需要生成角色四视图、换装或场景空镜前，都会先弹出选项让你决定用 **Flichara MCP**、**Agent 自带生图工具**，还是使用本地图片。
-- **计费说明**：Flichara MCP 仅支持付费积分模型（`GPT Image 2.6` / `Seedream 5.0 Pro`，生成失败自动全额退还积分），不支持免费模型；如需体验免费模型或姿势/体重白模调节，可直接调用 `open_charaforge` 前往 [flichara.com](https://flichara.com) 网页工作台。
 
 ---
 
@@ -201,7 +191,6 @@ Static close-up portrait at 29° angle. Only one person is in frame: <Subject 1>
 1. **切换为 9:16 竖屏短剧**：给 `scripts/run_pipeline.py` 传入 `--aspect 9:16`，阶段 1 自动切换为 `608×1088`，阶段 2/3 为 `1088×1920`，阶段 4 为 `2176×3840`。
 2. **激烈动作、打斗或雨景**：把 `workflows/01_ref2va_first_pass.json` 中的阶段 1 模型换成 Singularity V2 Hybrid + Turbo 20 步，让水滴和快速武打动作更清晰。
 3. **用 RIFE 补帧至 48 fps，避免硬切重影**：在阶段 4 的 RelayVSR 处理前，按硬切帧号拆分镜头，逐镜使用 `RIFE 4.26` 进行 2 倍补帧，避免切点产生混合重影帧。
-4. **用 Flichara MCP 批量生成资产**：将 [Flichara AI](https://flichara.com) MCP 接入智能体，让它调用 `run_pipeline.py` 前自动生成角色四视图和服装变体。
 
 ---
 
@@ -220,7 +209,7 @@ Static close-up portrait at 29° angle. Only one person is in frame: <Subject 1>
 | 显存档位 | 推荐配置 | 可运行内容 |
 | :--- | :--- | :--- |
 | **24 GB 及以上显存**（`3090 / 4090 / 5090 / L4 / A100`） | 高速完整流程 | 流畅运行全部 4 个阶段、AddGuide 动作迁移和 4K48 输出 |
-| **16 GB 显存**（`4070 Ti Super / 5070 Ti`） | **16 GB 显存适配配置（默认）** | 通过 `SolAttn int8` + `LowVRAMAttention(8)` + `85/17` 时间分块及保存、解码分离运行全部 4 个阶段 |
+| **16 GB 显存**（`4070 Ti Super / 5070 Ti`） | **16 GB 显存适配配置（默认）** | 通过 `SolAttn int8` + `LowVRAMAttention(8)` + `full_clip_safe` 时间分块及保存、解码分离运行全部 4 个阶段 |
 | **低于 16 GB 显存**（`8G / 12G`） | 本地预览与云端混合 | 本地生成阶段 1 预览，用 `--comfy-url` 连接云端或 Colab GPU 处理 1088p/4K |
 
 ### 所需模型（合计约 46 GB，由 `install_missing.py` 自动安装）
@@ -255,6 +244,7 @@ flichara-motion-transfer/
 │   ├── 02_latent_upscale_3d.json           # Stage 2: 3D Latent Upscaler (1088p)
 │   ├── 03a_hd_second_pass_save.json        # Stage 3A: Chunked HD 2nd pass (save latent only)
 │   ├── 03b_hd_second_pass_decode.json      # Stage 3B: Standalone low-RAM 1088p VAE decode
+│   ├── 03a_hd_second_pass_save_fast.json   # G5-v3
 │   ├── 04_relayvsr_4k.json                 # Stage 4: RelayVSR x2 4K upscale (detail=0.1)
 │   └── 05_addguide_motion_transfer.json    # AddGuide swap-character & swap-scene motion transfer
 ├── templates/
@@ -283,17 +273,3 @@ flichara-motion-transfer/
 工作流配置、脚本和文档采用 **MIT 许可证**发布。第三方模型权重（MiniMax H3、10Eros PRISM2、Latent Upscaler 3D、RelayVSR、RIFE）各自适用 Hugging Face 上游仓库中的许可证。
 
 ---
-
-<div align="center">
-
-## 为保持角色一致的 AI 视频制作而打造
-
-### **[Flichara AI · flichara.com](https://flichara.com)**
-
-**角色四视图 · 1,000 多套一键换装服饰 · 6 种体型 × 4 个体重档 · 768 个姿势人偶 · MCP 自动化**
-
-`#MiniMaxH3` · `#ComfyUI` · `#MotionTransfer` · `#AIShortDrama` · `#AgentSkill` · `#MCP` · `#FlicharaAI`
-
-<sub>如果这套工作流帮你省下了排查 ComfyUI 问题的时间，欢迎给仓库点个 Star ⭐️</sub>
-
-</div>

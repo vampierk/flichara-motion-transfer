@@ -33,10 +33,24 @@ REQUIRED_MODELS = [
     ("vae", "relayvsr_flash_vae_x2_fp32.safetensors", 0.13, "RelayVSR Flash VAE"),
 ]
 
-OPTIONAL_MODELS = [
+MOTION_MODELS = [
     ("loras", "minimax_h3_motion_transfer_v1.0_ref2va.safetensors", 0.6, "AddGuide Motion Transfer LoRA"),
     ("frame_interpolation", "rife_v4.26.safetensors", 0.05, "RIFE 4.26 2x Frame Interpolation (48fps)"),
 ]
+
+
+FAST_VAE = "minimax_h3_video_vae_int8_convrot.safetensors"
+
+
+def fast_tools():
+    # These are local paths, even when ComfyUI runs remotely.
+    tela = shutil.which(os.getenv("TELA_BIN") or "tela")
+    codec = os.getenv("CODECOPSD_PATH")
+    if not codec and tela:
+        candidate = pathlib.Path(tela).parent / "CodecOPSD"
+        if candidate.exists():
+            codec = str(candidate)
+    return {"Tela": tela, "CodecOPSD": codec if codec and pathlib.Path(codec).exists() else None}
 
 
 def detect_gpu():
@@ -112,7 +126,7 @@ def classify_tier(vram_gb):
     if vram_gb >= 22:
         return "HIGH (24G+ VRAM — Full speed 4-stage 4K)"
     if vram_gb >= 15:
-        return "OPTIMAL_16G (16G VRAM — Use SolAttn int8 + LowVRAM(8) + 85/17 chunked second pass + split decode)"
+        return "OPTIMAL_16G (16G VRAM — Use SolAttn int8 + LowVRAM(8) + full_clip_safe if memory permits + split decode)"
     if vram_gb > 0:
         return "LOW (<16G VRAM — Stage 1 preview only locally; use cloud/Colab L4/A100 for 1088p/4K)"
     return "REMOTE_OR_APPLE_SILICON (Connect to remote NVIDIA ComfyUI via --comfy-url)"
@@ -123,6 +137,8 @@ def main():
     ap.add_argument("--comfy-dir", default="", help="Path to local ComfyUI directory")
     ap.add_argument("--comfy-url", default="http://127.0.0.1:8188", help="ComfyUI API URL")
     ap.add_argument("--json", action="store_true", help="Output raw JSON report")
+    ap.add_argument("--profile", "--edition", choices=("original", "fast", "both", "all"), default="both",
+                    help="both (default) reports both profiles. original: ComfyUI FP16. fast: G5-v3 hybrid with external Tela stages.")
     args = ap.parse_args()
 
     gpu = detect_gpu()
@@ -142,11 +158,21 @@ def main():
 
     # Check nodes via API if online, otherwise folder presence
     nodes_status = []
-    for node_cls, pkg in REQUIRED_NODES:
+    packages = dict(REQUIRED_NODES)
+    shared_classes = {"FrameInterpolationModelLoader", "FrameInterpolate"}
+    original_classes = set()
+    workflows = pathlib.Path(__file__).resolve().parents[1] / "workflows"
+    for path in sorted(workflows.glob("*.json")):
+        classes = shared_classes if path.name.startswith(("02", "03")) else original_classes
+        for node in json.loads(path.read_text(encoding="utf-8")).values():
+            classes.add(node["class_type"])
+    for node_cls in sorted(original_classes | shared_classes):
+        pkg = packages.get(node_cls, REQUIRED_NODES[0][1] if node_cls.endswith(("T8", "T8Advanced"))
+                           else "Core / extension")
         if api_ok and isinstance(api_obj, dict):
             ok = node_cls in api_obj
         elif comfy_dir:
-            ok = (comfy_dir / "custom_nodes" / pkg).exists() if "Core" not in pkg else True
+            ok = (comfy_dir / "custom_nodes" / pkg).exists() if "Core" not in pkg else False
         else:
             ok = False
         nodes_status.append({"node": node_cls, "package": pkg, "installed": ok})
@@ -162,6 +188,7 @@ def main():
             elif api_ok and isinstance(api_obj, dict):
                 # Check ComfyUI API dropdowns
                 loader_map = {
+                    "frame_interpolation": ("FrameInterpolationModelLoader", "model_name"),
                     "diffusion_models": ("UNETLoader", "unet_name"),
                     "text_encoders": ("CLIPLoader", "clip_name"),
                     "vae": ("VAELoader", "vae_name"),
@@ -176,12 +203,14 @@ def main():
             res.append({"subdir": sub, "filename": fname, "size_gb": size_gb, "desc": desc, "installed": found})
         return res
 
-    req_models = check_model_list(REQUIRED_MODELS)
-    opt_models = check_model_list(OPTIONAL_MODELS)
-
-    missing_nodes = [n for n in nodes_status if not n["installed"]]
-    missing_models = [m for m in req_models if not m["installed"]]
-    missing_gb = round(sum(m["size_gb"] for m in missing_models), 2)
+    req_models = check_model_list(REQUIRED_MODELS + MOTION_MODELS)
+    profiles = {}
+    if args.profile != "fast":
+        profiles["original"] = (nodes_status, req_models, {})
+    if args.profile != "original":
+        fast_models = check_model_list([("vae", FAST_VAE, 2.5, "INT8 ConvRot VAE")])
+        profiles["fast"] = ([n for n in nodes_status if n["node"] in shared_classes],
+                            req_models + fast_models, fast_tools())
 
     # Optional check: detect whether Flichara AI MCP plugin is configured in common agent configs
     flichara_mcp_configured = False
@@ -211,12 +240,19 @@ def main():
         "comfy_url": args.comfy_url,
         "comfy_api_online": api_ok,
         "flichara_mcp_configured": flichara_mcp_configured,
-        "nodes": nodes_status,
-        "required_models": req_models,
-        "optional_models": opt_models,
-        "missing_download_gb": missing_gb,
-        "ready": api_ok and len(missing_nodes) == 0 and len(missing_models) == 0,
+        "profiles": {},
     }
+    for name, (nodes, models, tools) in profiles.items():
+        missing = [m for m in models if not m["installed"]]
+        report["profiles"][name] = {
+            "nodes": nodes, "required_models": models, "optional_models": [],
+            "local_tools": tools,
+            "missing_download_gb": round(sum(m["size_gb"] for m in missing), 2),
+            "ready": api_ok and not missing and all(n["installed"] for n in nodes)
+                     and all(tools.values()) and (name == "original" or report["ffmpeg_installed"]),
+        }
+    # Preserve the legacy top-level report for original-only consumers.
+    report.update(next(iter(report["profiles"].values())))
 
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
@@ -232,32 +268,21 @@ def main():
     print(f"Tools           : ffmpeg={'OK' if report['ffmpeg_installed'] else 'MISSING'} | git={'OK' if report['git_installed'] else 'MISSING'}")
     print(f"ComfyUI Dir     : {report['comfy_dir'] or 'NOT FOUND (pass --comfy-dir or use remote --comfy-url)'}")
     print(f"ComfyUI API     : {args.comfy_url} ({'ONLINE' if api_ok else 'OFFLINE'})")
-    print("\n--- Custom Nodes ---")
-    for n in nodes_status:
-        mark = "[OK]" if n["installed"] else "[MISSING]"
-        print(f"  {mark:9s} {n['node']}  ({n['package']})")
-    print("\n--- Required Models (4-Stage 4K Pipeline) ---")
-    for m in req_models:
-        mark = "[OK]" if m["installed"] else "[MISSING]"
-        print(f"  {mark:9s} {m['subdir']}/{m['filename']}  (~{m['size_gb']} GB)")
-    print("\n--- Optional Models (Motion Transfer & 48fps) ---")
-    for m in opt_models:
-        mark = "[OK]" if m["installed"] else "[OPTIONAL]"
-        print(f"  {mark:10s} {m['subdir']}/{m['filename']}  (~{m['size_gb']} GB)")
-    print("\n--- Companion Image-Gen Plugin (Flichara AI MCP) ---")
-    if flichara_mcp_configured:
-        print("  [OK]       Flichara AI MCP detected (https://flichara.com/mcp)")
-    else:
-        print("  [OPTIONAL] Flichara AI MCP plugin not detected in local agent configs.")
-        print("             If your agent lacks built-in image generation, install:")
-        print("             https://github.com/vampierk/flichara-marketplace")
-    print("\n" + "=" * 68)
-    if report["ready"]:
-        print("STATUS: READY! All required nodes and models are installed.")
-    else:
-        print(f"STATUS: SETUP NEEDED — Missing {len(missing_nodes)} node(s) and {len(missing_models)} model(s) (~{missing_gb} GB).")
-        print("Next step: Run `python3 scripts/install_missing.py --comfy-dir <YOUR_COMFYUI_DIR>`")
-    print("=" * 68)
+    for name, result in report["profiles"].items():
+        print(f"\n--- {name} | {'READY' if result['ready'] else 'SETUP NEEDED'} ---")
+        for key, field in (("nodes", "node"), ("required_models", "filename")):
+            items = result[key]
+            missing = [item[field] for item in items if not item["installed"]]
+            print(f"{key}: {len(items)-len(missing)}/{len(items)} OK")
+            if missing and (key != "nodes" or api_ok):
+                print("  Missing/unverified: " + ", ".join(missing))
+            elif missing:
+                print("  API offline. Node registration unverified. Use --json for details.")
+        for tool, path in result["local_tools"].items():
+            print(f"{tool} (local): {path or 'MISSING'}")
+        if not result["ready"]:
+            print(f"Estimated missing models: {result['missing_download_gb']} GB")
+            print(f'python3 scripts/install_missing.py --profile {name} --comfy-dir "<ComfyUI>"')
 
 
 if __name__ == "__main__":

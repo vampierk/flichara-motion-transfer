@@ -10,7 +10,6 @@ One installable Agent Skill · Auto environment self-check & model setup · 4-St
 [![VRAM](https://img.shields.io/badge/VRAM-16GB%20%7C%2024GB%2B-10B981?style=flat-square)](#hardware-tiers)
 [![Pipeline](https://img.shields.io/badge/Pipeline-4%20Stages%20%C2%B7%201088p%20%E2%86%92%204K48-0F172A?style=flat-square)](#how-it-works)
 [![Agents](https://img.shields.io/badge/Agents-Claude%20Code%20%7C%20Cursor%20%7C%20Codex%20%7C%20Antigravity-7C3AED?style=flat-square)](#quick-install)
-[![Powered by Flichara AI](https://img.shields.io/badge/Character%20Studio%20%26%20MCP-Flichara%20AI-EF4444?style=flat-square)](https://flichara.com)
 [![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](#license)
 
 ![Flichara MiniMax H3 4K Pipeline](docs/images/01_hero_pipeline.png)
@@ -20,6 +19,36 @@ One installable Agent Skill · Auto environment self-check & model setup · 4-St
 [中文图文教程](docs/使用教程_图文版.md) · [Flichara AI Studio](https://flichara.com) · [Workflow JSONs](workflows/) · [Prompt Templates](templates/)
 
 </div>
+
+## v2.0 · Two profiles
+
+| AddGuide | RTX 5070 Ti → 4K48 | Quality and pipeline |
+|---|---|---|
+| **Original · maximum skin detail** `original` | 28m19s (FP16) / 26m56s (INT8) | ComfyUI · AddGuide ×4 + SageAttention → 3D → FP16 VAE → RIFE 48fps → RelayVSR ×2. Preserves original FP16 pores and skin tones. No Tela or CodecOPSD required. |
+| **Fast** `fast` · G5-v3 | **9m05s · 3.12×** (vs FP16) | Tela (Spark OFF, dense) + CodecOPSD → ComfyUI 3D → [INT8 ConvRot VAE](workflows/03a_hd_second_pass_save_fast.json) → RIFE 48fps → Tela 4K48 → sRGB (0.1s, stream copy). Skin tones and very fine textures may differ slightly from FP16. |
+
+In fast mode Tela handles the first and last stages externally. The script runs the middle stages. [SKILL.md](SKILL.md) · `python3 scripts/run_pipeline.py --profile fast`
+
+<a id="quick-install"></a>
+### Send one line to your agent
+
+**Original · maximum skin detail**
+
+```text
+Install v2.0 from https://github.com/vampierk/flichara-motion-transfer, follow SKILL.md to check my environment and install only original.
+```
+
+**Fast**
+
+```text
+Install fast v2.0 from https://github.com/vampierk/flichara-motion-transfer using SKILL.md and check Tela, CodecOPSD and INT8 ConvRot VAE.
+```
+
+**original / fast**
+
+```text
+Load SKILL.md from https://github.com/vampierk/flichara-motion-transfer, inspect my environment, ask me to choose original or fast, then install my choice.
+```
 
 ---
 
@@ -41,16 +70,6 @@ Once installed in your AI agent (**Claude Code**, **Cursor**, **Codex**, or **An
 4. **AddGuide Swap-Character & Swap-Scene Motion Transfer** — Transfers exact choreography, finger gestures, and camera framing from any source video onto your own character in a brand-new scene, then feeds directly into the same 4K pipeline.
 
 ---
-
-<a id="quick-install"></a>
-## 60-Second Install (Copy-Paste to Your AI Agent)
-
-You do **not** need to manually hunt for nodes, edit JSONs, or guess model folders. Copy this prompt and paste it directly into **Claude Code**, **Cursor**, **Codex**, or **Antigravity**:
-
-```text
-Please install and activate the Agent Skill from https://github.com/vampierk/flichara-motion-transfer (`flichara-motion-transfer`).
-Once installed, immediately follow Phase 1 in SKILL.md and run `python3 scripts/check_env.py` to inspect my computer and ComfyUI environment, list what is ready vs. missing, ask my confirmation before installing missing nodes/models, and guide me through my first test run once everything is ready.
-```
 
 ### Manual Installation (Optional)
 
@@ -78,11 +97,11 @@ Every stage has a strict responsibility, and **Stage 1 always pauses at a human 
 
 | Stage & Resolution | Workflow | Core Setup | Purpose |
 | :--- | :--- | :--- | :--- |
-| **1 · First Pass**<br>`1088×608` · `608×1088` | [01_ref2va](workflows/01_ref2va_first_pass.json)<br>[05_addguide](workflows/05_addguide_motion_transfer.json) | 10Eros PRISM2 (int8HQ) · LCM 6 steps · Saves native latent checkpoint | Fast ~100s preview to lock composition, acting, and face consistency before upscaling |
+| **1 · First Pass**<br>`1088×608` · `608×1088` | [01_ref2va](workflows/01_ref2va_first_pass.json) | 10Eros PRISM2 (int8HQ) · LCM 6 steps · Saves native latent checkpoint | Fast ~100s preview to lock composition, acting, and face consistency before upscaling |
 | **2 · 3D Latent Upscale**<br>`1920×1088` · `1088×1920` | [02_latent_3d](workflows/02_latent_upscale_3d.json) | 3D Latent Upscaler (fp16) · `honor_dimensions_exp` | Upscales directly in 3D latent space without blurry pixel interpolation |
-| **3A · Chunked HD 2nd Pass**<br>`1920×1088` · `1088×1920` | [03a_hd_save](workflows/03a_hd_second_pass_save.json) | SolAttn (int8) + LowVRAM(8) + ChunkFFN(8) · 85/17 window · Full-frame spatial (no seams) · 3 steps · `denoise=0.30` | Restores true matte skin pores, eyelashes, and fabric texture on 16 GB VRAM; saves latent without decoding yet |
+| **3A · Chunked HD 2nd Pass**<br>`1920×1088` · `1088×1920` | [03a_hd_save](workflows/03a_hd_second_pass_save.json) | SolAttn (int8) + LowVRAM(8) + ChunkFFN(8) · `full_clip_safe` window · Full-frame spatial (no seams) · 3 steps · `denoise=0.30` | Restores true matte skin pores, eyelashes, and fabric texture on 16 GB VRAM; saves latent without decoding yet |
 | **3B · Standalone Decode**<br>`1920×1088` · `1088×1920` | [03b_decode](workflows/03b_hd_second_pass_decode.json) | `POST /free` to unload ~35 GB RAM first, then `VAEDecodeTiled` (`temporal_size=16`) | Eliminates 32–52 GB system RAM OOM crashes during 1088p VAE decoding |
-| **4 · 4K48 Delivery**<br>`3840×2176` · `2176×3840` | [04_relayvsr](workflows/04_relayvsr_4k.json) | RelayVSR ×2 (`detail=0.1`) + optional RIFE 4.26 2× interpolation (`24→48fps`) | Crisp, natural 4K delivery without over-sharpened plastic artifacts |
+| **4 · 4K48 Delivery**<br>`3840×2176` · `2176×3840` | [04_relayvsr](workflows/04_relayvsr_4k.json) | RIFE 4.26 ×2 (24 → 48 fps) → RelayVSR ×2 (`detail=0.1`) | Crisp, natural 4K delivery without over-sharpened plastic artifacts |
 
 ### Why Characters Stay Consistent (The Anti-Drift Rules)
 
@@ -101,11 +120,10 @@ Every stage has a strict responsibility, and **Stage 1 always pauses at a human 
 
 Beyond pure reference generation (Ref2VA), this skill ships our production **AddGuide Motion Transfer** pipeline (`workflows/05_addguide_motion_transfer.json`) to transfer exact choreography, finger gestures, wrist angles, and camera framing from any source video onto **your own character** inside a **brand-new scene**:
 
-- **3 Reference Images (`MiniMaxH3ReferenceToVideo`)**:
+- **`MiniMaxH3ReferenceToVideo` · 2 × 🖼**
   1. `<Picture 1>` **Character Four-View Sheet** — locks outfit texture, body proportions, and back/side consistency.
   2. `<Picture 2>` **Empty Target Scene** — supplies the new environment and ambient lighting, cleanly eliminating cluttered original backgrounds.
-  3. `<Picture 3>` **Character Face Close-Up** — locks exact facial proportions.
-- **Head-Masked Motion Guide (`MiniMaxH3AddGuide`)**: Injects the `24 fps` (`17n+5` frame-aligned) source video at frame 0 with head masking so original facial features never bleed through while hands, shoulders, and motion rhythm stay tightly locked, powered by `minimax_h3_motion_transfer_v1.0_ref2va.safetensors` + `10Eros PRISM2` (LCM 6 steps).
+- **Head-Masked Motion Guide (`MiniMaxH3AddGuide`)**: Injects the `24 fps` (`17n+5` frame-aligned) source video at frame 0 with head masking so original facial features never bleed through while hands, shoulders, and motion rhythm stay tightly locked, powered by `minimax_h3_motion_transfer_v1.0_ref2va.safetensors` + `10Eros PRISM2` · LCM ×4 + SageAttention
 - **Direct 4K48 Upgrade**: Once Stage 1 motion passes review, reuse its saved latent checkpoint via `--stage hd4k` to run the exact same **3D Latent 1088p → 16GB Chunked Second Pass → RIFE 4.26 + RelayVSR 4K48** pipeline.
 
 ### Full-Width 16:9 Showcase: Reference Inputs · Original Video · Flichara 4K48 Output
@@ -116,41 +134,13 @@ https://github.com/user-attachments/assets/de503609-e2fe-4cb8-84e9-a32ff26fd568
 
 ---
 
-## Preparing Consistent Character Assets with Flichara AI
+## [Flichara AI](https://flichara.com)
 
-The single biggest factor behind non-drifting Ref2VA and Motion Transfer outputs is **the quality and angle coverage of your character sheet**. We built **[Flichara AI](https://flichara.com)** specifically as the upstream character asset studio for local AI video pipelines:
-
-### 1. Character Compose Studio (`flichara.com/studio`)
-Upload a face reference + pick or upload an outfit → generate a clean, neutral-grey **Close-Up + 3-View Turnaround Sheet** ready to feed directly into MiniMax H3:
+Supports four-view character sheets, outfit changes and consistent identity across views.
 
 ![Flichara AI Character Compose Studio](docs/images/flichara_studio_compose.png)
-
-### 2. Single-Image to Four-View Turnaround (`flichara.com/reference-sheet`)
-Drop any single portrait or half-body photo → automatically expand it into a matching **2K 3:2 Four-View Sheet** (front close-up + front/side/back full-body) with locked facial identity and proportions:
-
 ![Flichara AI Single Image to Four-View](docs/images/flichara_single_to_4view.png)
-
-### 3. Curated Outfit Library, Body/Weight Control & MCP Automation
-Swap between **nearly 1,000 curated outfits**, control **6 body types × 4 weight tiers (`45 / 52 / 58 / 66 kg`)** on the exact same face, browse **768 pose control mannequins**, or connect **Flichara MCP** directly to Claude Code / Cursor / Codex for automated batch asset generation:
-
 ![Flichara AI Outfit Library](docs/images/flichara_outfit_library.png)
-
-### 4. Companion MCP Plugin (`flichara-marketplace`) — Smart Image-Gen Routing
-If your AI agent **lacks a built-in image generator** (so the workflow never stalls), or if you want to choose between **Flichara AI MCP** and your agent's built-in image tool right inside chat, install our official companion plugin [**`vampierk/flichara-marketplace`**](https://github.com/vampierk/flichara-marketplace) (remote HTTP MCP at `https://flichara.com/mcp`, zero local dependencies):
-
-```bash
-# Codex
-codex plugin marketplace add https://github.com/vampierk/flichara-marketplace.git --ref main
-codex plugin add flichara@flichara
-
-# Claude Code
-/plugin marketplace add vampierk/flichara-marketplace
-/plugin install flichara@flichara
-```
-
-- **Agent without image generation**: `SKILL.md` automatically prompts you to enable the `flichara` MCP plugin (or open `flichara.com` web studio) so the pipeline never breaks.
-- **Agent with built-in image generation**: Whenever a step needs a new character four-view or scene image, the agent always asks you to choose between **Flichara AI MCP** vs. **built-in image generation** vs. **local files**.
-- **Billing note**: Flichara MCP uses paid credit models (`GPT Image 2.6` / `Seedream 5.0 Pro`, auto-refunded on failure) and does not support free models; for free web models, call `open_charaforge` or visit [flichara.com](https://flichara.com).
 
 ---
 
@@ -201,7 +191,6 @@ Everything is plain Markdown, JSON, and standard-library Python — edit any lay
 1. **Switch to 9:16 Vertical Short Drama**: Pass `--aspect 9:16` to `scripts/run_pipeline.py` — automatically switches Stage 1 to `608×1088`, Stage 2/3 to `1088×1920`, and Stage 4 to `2176×3840`.
 2. **Heavy Action / Combat / Rain Shots**: Swap the Stage 1 model in `workflows/01_ref2va_first_pass.json` to Singularity V2 Hybrid + Turbo 20 steps for crisp water droplets and fast martial arts motion.
 3. **Add Hard-Cut-Safe RIFE 48fps**: Before Stage 4 RelayVSR, run `RIFE 4.26` 2× interpolation per shot (split at hard-cut frame numbers) so cut boundaries never produce ghosted blended frames.
-4. **Automate Batch Assets via Flichara MCP**: Connect [Flichara AI](https://flichara.com) MCP to your agent so it generates character four-views and outfit variants automatically before invoking `run_pipeline.py`.
 
 ---
 
@@ -220,7 +209,7 @@ Everything is plain Markdown, JSON, and standard-library Python — edit any lay
 | VRAM Tier | Recommended Profile | What You Can Run |
 | :--- | :--- | :--- |
 | **24 GB+ VRAM** (`3090 / 4090 / 5090 / L4 / A100`) | High-Speed Full Pipeline | All 4 stages + AddGuide Motion Transfer + 4K48 smoothly |
-| **16 GB VRAM** (`4070 Ti Super / 5070 Ti`) | **16G-Safe Profile (Default)** | Full 4 stages via `SolAttn int8` + `LowVRAMAttention(8)` + `85/17` temporal chunking + split save/decode |
+| **16 GB VRAM** (`4070 Ti Super / 5070 Ti`) | **16G-Safe Profile (Default)** | Full 4 stages via `SolAttn int8` + `LowVRAMAttention(8)` + `full_clip_safe` temporal chunking + split save/decode |
 | **< 16 GB VRAM** (`8G / 12G`) | Preview / Cloud Hybrid | Stage 1 preview locally; point `--comfy-url` to a cloud/Colab GPU for 1088p/4K |
 
 ### Required Models (~46 GB Total, Auto-Installed by `install_missing.py`)
@@ -255,6 +244,7 @@ flichara-motion-transfer/
 │   ├── 02_latent_upscale_3d.json           # Stage 2: 3D Latent Upscaler (1088p)
 │   ├── 03a_hd_second_pass_save.json        # Stage 3A: Chunked HD 2nd pass (save latent only)
 │   ├── 03b_hd_second_pass_decode.json      # Stage 3B: Standalone low-RAM 1088p VAE decode
+│   ├── 03a_hd_second_pass_save_fast.json   # G5-v3
 │   ├── 04_relayvsr_4k.json                 # Stage 4: RelayVSR x2 4K upscale (detail=0.1)
 │   └── 05_addguide_motion_transfer.json    # AddGuide swap-character & swap-scene motion transfer
 ├── templates/
@@ -283,17 +273,3 @@ flichara-motion-transfer/
 Workflow configurations, scripts, and documentation are released under the **MIT License**. Third-party model weights (MiniMax H3, 10Eros PRISM2, Latent Upscaler 3D, RelayVSR, RIFE) remain subject to their respective upstream licenses on Hugging Face.
 
 ---
-
-<div align="center">
-
-## Built for Consistent AI Video Production
-
-### **[Flichara AI · flichara.com](https://flichara.com)**
-
-**Character Four-Views · 1,000+ One-Click Outfits · 6 Body Types × 4 Weight Tiers · 768 Pose Mannequins · MCP Automation**
-
-`#MiniMaxH3` · `#ComfyUI` · `#MotionTransfer` · `#AIShortDrama` · `#AgentSkill` · `#MCP` · `#FlicharaAI`
-
-<sub>If this workflow saved you hours of ComfyUI debugging, consider giving the repo a Star ⭐️</sub>
-
-</div>

@@ -10,7 +10,6 @@ Habilidad instalable para agentes · Diagnóstico del entorno y configuración a
 [![VRAM](https://img.shields.io/badge/VRAM-16GB%20%7C%2024GB%2B-10B981?style=flat-square)](#hardware-tiers)
 [![Pipeline](https://img.shields.io/badge/Pipeline-4%20Stages%20%C2%B7%201088p%20%E2%86%92%204K48-0F172A?style=flat-square)](#how-it-works)
 [![Agents](https://img.shields.io/badge/Agents-Claude%20Code%20%7C%20Cursor%20%7C%20Codex%20%7C%20Antigravity-7C3AED?style=flat-square)](#quick-install)
-[![Powered by Flichara AI](https://img.shields.io/badge/Character%20Studio%20%26%20MCP-Flichara%20AI-EF4444?style=flat-square)](https://flichara.com)
 [![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](#license)
 
 ![Flujo de trabajo 4K de Flichara con MiniMax H3](docs/images/01_hero_pipeline.png)
@@ -20,6 +19,36 @@ Habilidad instalable para agentes · Diagnóstico del entorno y configuración a
 [Guía ilustrada en chino](docs/使用教程_图文版.md) · [Flichara AI Studio](https://flichara.com) · [Flujos de trabajo en JSON](workflows/) · [Plantillas de prompts](templates/)
 
 </div>
+
+## v2.0 · Dos modos
+
+| AddGuide | RTX 5070 Ti → 4K48 | Calidad y proceso |
+|---|---|---|
+| **Original · máximo detalle de piel** `original` | 28m19s (FP16) / 26m56s (INT8) | ComfyUI · AddGuide ×4 + SageAttention → 3D → FP16 VAE → RIFE 48fps → RelayVSR ×2. Conserva los poros y tonos de piel de FP16 sin requerir Tela ni CodecOPSD. |
+| **Rápido** `fast` · G5-v3 | **9m05s · 3.12×** (vs FP16) | Tela (Spark OFF, atención densa) + CodecOPSD → ComfyUI 3D → [INT8 ConvRot VAE](workflows/03a_hd_second_pass_save_fast.json) → RIFE 48fps → Tela 4K48 → sRGB (0.1s, stream copy). El tono de piel y las texturas más finas pueden variar ligeramente frente a FP16. |
+
+En fast, Tela ejecuta las etapas inicial y final por separado y el script procesa las intermedias. [SKILL.md](SKILL.md) · `python3 scripts/run_pipeline.py --profile fast`
+
+<a id="quick-install"></a>
+### Envía una frase a tu agente
+
+**Original · máximo detalle de piel**
+
+```text
+Instala v2.0 desde https://github.com/vampierk/flichara-motion-transfer, revisa mi equipo según SKILL.md e instala solo original.
+```
+
+**Rápido**
+
+```text
+Instala fast v2.0 desde https://github.com/vampierk/flichara-motion-transfer según SKILL.md y comprueba Tela, CodecOPSD e INT8 ConvRot VAE.
+```
+
+**original / fast**
+
+```text
+Lee SKILL.md de https://github.com/vampierk/flichara-motion-transfer, revisa mi equipo y pregúntame si prefiero original o fast antes de instalar la opción elegida.
+```
 
 ---
 
@@ -41,16 +70,6 @@ Una vez instalada la habilidad en tu agente de IA (**Claude Code**, **Cursor**, 
 4. **Transferencia de movimiento con AddGuide para sustituir personajes y escenas** — Traslada fielmente la coreografía, los gestos de los dedos y el encuadre de cualquier vídeo de origen a tu propio personaje en una escena nueva y pasa el resultado directamente al mismo flujo 4K.
 
 ---
-
-<a id="quick-install"></a>
-## Instalación en 60 segundos (copia y pega en tu agente de IA)
-
-El agente se encarga de buscar los nodos, editar los JSON y localizar las carpetas de los modelos. Copia este prompt y pégalo directamente en **Claude Code**, **Cursor**, **Codex** o **Antigravity**:
-
-```text
-Usa el repositorio https://github.com/vampierk/flichara-motion-transfer para instalar y activar la habilidad de agente `flichara-motion-transfer`.
-En cuanto termine la instalación, sigue la fase 1 de SKILL.md y ejecuta `python3 scripts/check_env.py` para revisar mi equipo y mi entorno de ComfyUI. Enumera qué está listo y qué falta, pídeme confirmación antes de instalar los nodos o modelos que falten y guíame en la primera prueba cuando todo esté preparado.
-```
 
 ### Instalación manual (opcional)
 
@@ -78,11 +97,11 @@ Cada etapa tiene una función definida. **La etapa 1 siempre se detiene para que
 
 | Etapa y resolución | Flujo de trabajo | Configuración clave | Finalidad |
 | :--- | :--- | :--- | :--- |
-| **1 · Primera pasada**<br>`1088×608` · `608×1088` | [01_ref2va](workflows/01_ref2va_first_pass.json)<br>[05_addguide](workflows/05_addguide_motion_transfer.json) | 10Eros PRISM2 (int8HQ) · LCM en 6 pasos · Guarda el checkpoint latente en formato nativo | Genera una vista previa en unos 100 segundos para confirmar la composición, la interpretación y la coherencia del rostro antes de escalar |
+| **1 · Primera pasada**<br>`1088×608` · `608×1088` | [01_ref2va](workflows/01_ref2va_first_pass.json) | 10Eros PRISM2 (int8HQ) · LCM en 6 pasos · Guarda el checkpoint latente en formato nativo | Genera una vista previa en unos 100 segundos para confirmar la composición, la interpretación y la coherencia del rostro antes de escalar |
 | **2 · Escalado latente 3D**<br>`1920×1088` · `1088×1920` | [02_latent_3d](workflows/02_latent_upscale_3d.json) | 3D Latent Upscaler (fp16) (`honor_dimensions_exp`) | Aumenta la resolución directamente en el espacio latente 3D para evitar la pérdida de nitidez de la interpolación de píxeles |
-| **3A · Segunda pasada HD por bloques (guardado)**<br>`1920×1088` · `1088×1920` | [03a_hd_save](workflows/03a_hd_second_pass_save.json) | SolAttn (int8) + LowVRAM(8) + ChunkFFN(8) + ventana temporal `85/17` · **Procesamiento espacial del fotograma completo (sin juntas entre mosaicos)** · 3 pasos · `denoise=0.30` · `locked_input_audio` | Recupera los poros de la piel mate, las pestañas y la textura del tejido con 16 GB de VRAM y guarda el checkpoint latente para decodificarlo más adelante |
+| **3A · Segunda pasada HD por bloques (guardado)**<br>`1920×1088` · `1088×1920` | [03a_hd_save](workflows/03a_hd_second_pass_save.json) | SolAttn (int8) + LowVRAM(8) + ChunkFFN(8) + ventana temporal ``full_clip_safe`` · **Procesamiento espacial del fotograma completo (sin juntas entre mosaicos)** · 3 pasos · `denoise=0.30` · `locked_input_audio` | Recupera los poros de la piel mate, las pestañas y la textura del tejido con 16 GB de VRAM y guarda el checkpoint latente para decodificarlo más adelante |
 | **3B · Decodificación independiente a 1088p**<br>`1920×1088` · `1088×1920` | [03b_decode](workflows/03b_hd_second_pass_decode.json) | Llama a `POST /free` para liberar unos 35 GB de RAM ocupados por el modelo de difusión y el codificador de texto. Después ejecuta `VAEDecodeTiled` (`temporal_size=16`) | Evita los fallos por falta de memoria durante la decodificación VAE a 1088p en equipos con 32–52 GB de RAM |
-| **4 · Salida final en 4K48**<br>`3840×2176` · `2176×3840` | [04_relayvsr](workflows/04_relayvsr_4k.json) | RelayVSR ×2  (`detail=0.1`) + interpolación 2× opcional con `RIFE 4.26` (`24→48fps`) | Entrega un vídeo 4K nítido y natural, sin el aspecto plástico de un enfoque excesivo |
+| **4 · Salida final en 4K48**<br>`3840×2176` · `2176×3840` | [04_relayvsr](workflows/04_relayvsr_4k.json) | RIFE 4.26 ×2 (24 → 48 fps) → RelayVSR ×2 (`detail=0.1`) | Entrega un vídeo 4K nítido y natural, sin el aspecto plástico de un enfoque excesivo |
 
 ### Cómo mantener la coherencia de los personajes
 
@@ -101,11 +120,10 @@ Cada etapa tiene una función definida. **La etapa 1 siempre se detiene para que
 
 Además de la generación basada solo en referencias (Ref2VA), esta habilidad incluye nuestro flujo de producción de **transferencia de movimiento con AddGuide** (`workflows/05_addguide_motion_transfer.json`). Permite trasladar con precisión la coreografía, los gestos de los dedos, los ángulos de las muñecas y el encuadre de cualquier vídeo de origen a **tu propio personaje** en **una escena totalmente nueva**:
 
-- **3 imágenes de referencia (`MiniMaxH3ReferenceToVideo`)**:
+- **`MiniMaxH3ReferenceToVideo` · 2 × 🖼**
   1. `<Picture 1>` **Hoja de cuatro vistas del personaje** — Mantiene la textura del vestuario, las proporciones corporales y la coherencia de las vistas lateral y posterior.
   2. `<Picture 2>` **Escena de destino vacía** — Aporta el nuevo entorno y su luz ambiental para sustituir limpiamente un fondo de origen recargado.
-  3. `<Picture 3>` **Primer plano del rostro del personaje** — Fija las proporciones exactas del rostro.
-- **Guía de movimiento con máscara en la cabeza (`MiniMaxH3AddGuide`)** — Introduce desde el fotograma 0 el vídeo de origen a `24 fps`, ajustado a `17n+5` fotogramas y con la cabeza enmascarada. Así evita que se filtren rasgos del rostro original y conserva el movimiento de manos y hombros y su ritmo. Usa `minimax_h3_motion_transfer_v1.0_ref2va.safetensors` + `10Eros PRISM2` (LCM en 6 pasos).
+- **Guía de movimiento con máscara en la cabeza (`MiniMaxH3AddGuide`)** — Introduce desde el fotograma 0 el vídeo de origen a `24 fps`, ajustado a `17n+5` fotogramas y con la cabeza enmascarada. Así evita que se filtren rasgos del rostro original y conserva el movimiento de manos y hombros y su ritmo. Usa `minimax_h3_motion_transfer_v1.0_ref2va.safetensors` + `10Eros PRISM2` · LCM ×4 + SageAttention
 - **Escalado directo a 4K48** — Tras aprobar el movimiento de la etapa 1, reutiliza el checkpoint latente con `--stage hd4k` para ejecutar el mismo flujo: **escalado latente 3D a 1088p → segunda pasada por bloques para 16 GB de VRAM → RIFE 4.26 + RelayVSR a 4K48**.
 
 ### Demostración 16:9 a ancho completo: referencias · vídeo original · salida 4K48 de Flichara
@@ -116,41 +134,13 @@ https://github.com/user-attachments/assets/de503609-e2fe-4cb8-84e9-a32ff26fd568
 
 ---
 
-## Preparar referencias de personaje coherentes con Flichara AI
+## [Flichara AI](https://flichara.com)
 
-El factor que más influye en la coherencia visual de Ref2VA y de la transferencia de movimiento es **la calidad de la hoja del personaje y la variedad de ángulos que cubre**. Diseñamos **[Flichara AI](https://flichara.com)** para preparar los recursos de personaje que necesitan los flujos locales de vídeo con IA:
-
-### 1. Estudio de composición de personajes (`flichara.com/studio`)
-Sube una referencia del rostro y elige o sube un atuendo para generar una **hoja con un primer plano y tres vistas de cuerpo entero** sobre fondo gris neutro, lista para usar en MiniMax H3:
+Permite crear cuatro vistas, cambiar el vestuario y mantener la identidad del personaje.
 
 ![Estudio de composición de personajes de Flichara AI](docs/images/flichara_studio_compose.png)
-
-### 2. De una imagen a una hoja de cuatro vistas (`flichara.com/reference-sheet`)
-Arrastra un retrato o una foto de medio cuerpo para generar automáticamente una **hoja de cuatro vistas en 2K con relación 3:2**: un primer plano frontal y tres vistas de cuerpo entero (frontal, lateral y posterior), conservando los rasgos faciales y las proporciones:
-
 ![De una imagen a cuatro vistas con Flichara AI](docs/images/flichara_single_to_4view.png)
-
-### 3. Biblioteca de atuendos seleccionados, control de complexión y peso, y automatización con MCP
-Cambia de vestuario con **casi 1.000 atuendos seleccionados**, configura **6 tipos de complexión × 4 niveles de peso (`45 / 52 / 58 / 66 kg`)** manteniendo el mismo rostro, explora **768 maniquíes de referencia para poses** o conecta **Flichara MCP** directamente a Claude Code, Cursor o Codex para generar recursos por lotes:
-
 ![Biblioteca de atuendos de Flichara AI](docs/images/flichara_outfit_library.png)
-
-### 4. Complemento MCP (`flichara-marketplace`) — Selección guiada del método de generación de imágenes
-Si tu agente de IA **no tiene un generador de imágenes integrado** y quieres que el flujo de trabajo siga adelante, o si prefieres elegir entre **Flichara AI MCP** y el generador integrado de tu agente directamente desde el chat, instala nuestro complemento oficial [**`vampierk/flichara-marketplace`**](https://github.com/vampierk/flichara-marketplace). Se conecta por HTTP al servidor MCP remoto (`https://flichara.com/mcp`) y no requiere dependencias locales.
-
-```bash
-# Codex
-codex plugin marketplace add https://github.com/vampierk/flichara-marketplace.git --ref main
-codex plugin add flichara@flichara
-
-# Claude Code
-/plugin marketplace add vampierk/flichara-marketplace
-/plugin install flichara@flichara
-```
-
-- **Agente sin generación de imágenes**: `SKILL.md` te pide automáticamente que actives el complemento MCP `flichara` o que abras el estudio web de `flichara.com` para que puedas continuar.
-- **Agente con generación de imágenes integrada**: cada vez que un paso requiere una nueva hoja de cuatro vistas de un personaje o una imagen de escena, el agente te pide que elijas entre **Flichara AI MCP**, el **generador de imágenes integrado** o **archivos locales**.
-- **Facturación**: Flichara MCP usa modelos que consumen créditos de pago (`GPT Image 2.6` / `Seedream 5.0 Pro`). Si la generación falla, los créditos se devuelven automáticamente. MCP no admite modelos gratuitos. Para usar los modelos gratuitos de la web, llama a `open_charaforge` o visita [flichara.com](https://flichara.com).
 
 ---
 
@@ -201,7 +191,6 @@ Todo está escrito en Markdown, JSON y Python con la biblioteca estándar. El ag
 1. **Cambiar al formato vertical 9:16 para series cortas** — Pasa `--aspect 9:16` a `scripts/run_pipeline.py`. La etapa 1 cambia automáticamente a `608×1088`, las etapas 2 y 3 a `1088×1920` y la etapa 4 a `2176×3840`.
 2. **Planos con acción intensa, combate o lluvia** — Cambia el modelo de la etapa 1 en `workflows/01_ref2va_first_pass.json` por Singularity V2 Hybrid + Turbo de 20 pasos para definir mejor las gotas y los movimientos rápidos de artes marciales.
 3. **Interpolar a 48 fps con RIFE respetando los cortes directos** — Antes de RelayVSR en la etapa 4, separa los planos por los números de fotograma de los cortes directos y aplica interpolación 2× con `RIFE 4.26` plano por plano. Así evitas que se mezclen los fotogramas contiguos al corte y aparezcan imágenes fantasma.
-4. **Automatizar la generación por lotes con Flichara MCP** — Conecta el MCP de [Flichara AI](https://flichara.com) a tu agente para que genere automáticamente las hojas de cuatro vistas y las variantes de vestuario antes de invocar `run_pipeline.py`.
 
 ---
 
@@ -220,7 +209,7 @@ Todo está escrito en Markdown, JSON y Python con la biblioteca estándar. El ag
 | Capacidad de VRAM | Perfil recomendado | Qué puedes ejecutar |
 | :--- | :--- | :--- |
 | **24 GB o más de VRAM** (`3090 / 4090 / 5090 / L4 / A100`) | Flujo completo de alta velocidad | Las 4 etapas, la transferencia de movimiento con AddGuide y la salida 4K48 con fluidez |
-| **16 GB de VRAM** (`4070 Ti Super / 5070 Ti`) | **Perfil para 16 GB (predeterminado)** | Las 4 etapas con `SolAttn int8` + `LowVRAMAttention(8)` + división temporal `85/17` y separación del guardado y la decodificación |
+| **16 GB de VRAM** (`4070 Ti Super / 5070 Ti`) | **Perfil para 16 GB (predeterminado)** | Las 4 etapas con `SolAttn int8` + `LowVRAMAttention(8)` + división temporal `full_clip_safe` y separación del guardado y la decodificación |
 | **Menos de 16 GB de VRAM** (`8G / 12G`) | Vista previa local y procesamiento en la nube | Vista previa de la etapa 1 en local. Apunta `--comfy-url` a una GPU en la nube o en Colab para 1088p/4K |
 
 ### Modelos requeridos (unos 46 GB en total, instalados automáticamente por `install_missing.py`)
@@ -255,6 +244,7 @@ flichara-motion-transfer/
 │   ├── 02_latent_upscale_3d.json           # Stage 2: 3D Latent Upscaler (1088p)
 │   ├── 03a_hd_second_pass_save.json        # Stage 3A: Chunked HD 2nd pass (save latent only)
 │   ├── 03b_hd_second_pass_decode.json      # Stage 3B: Standalone low-RAM 1088p VAE decode
+│   ├── 03a_hd_second_pass_save_fast.json   # G5-v3
 │   ├── 04_relayvsr_4k.json                 # Stage 4: RelayVSR x2 4K upscale (detail=0.1)
 │   └── 05_addguide_motion_transfer.json    # AddGuide swap-character & swap-scene motion transfer
 ├── templates/
@@ -283,17 +273,3 @@ flichara-motion-transfer/
 Las configuraciones de los flujos, los scripts y la documentación se publican bajo la **licencia MIT**. Los pesos de modelos de terceros (MiniMax H3, 10Eros PRISM2, Latent Upscaler 3D, RelayVSR y RIFE) se rigen por las licencias de sus respectivos repositorios originales en Hugging Face.
 
 ---
-
-<div align="center">
-
-## Para producir vídeos con IA y mantener la coherencia de los personajes
-
-### **[Flichara AI · flichara.com](https://flichara.com)**
-
-**Personajes en cuatro vistas · Más de 1.000 atuendos en un clic · 6 tipos de complexión × 4 niveles de peso · 768 maniquíes de poses · Automatización con MCP**
-
-`#MiniMaxH3` · `#ComfyUI` · `#MotionTransfer` · `#AIShortDrama` · `#AgentSkill` · `#MCP` · `#FlicharaAI`
-
-<sub>Si este flujo te ahorró horas resolviendo problemas de ComfyUI, puedes darle una estrella al repositorio ⭐️</sub>
-
-</div>

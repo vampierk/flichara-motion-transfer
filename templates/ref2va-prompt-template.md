@@ -1,7 +1,7 @@
 # MiniMax H3 Ref2VA 六段式提示词模板 & 防崩脸规则
 
 ## 一、必须遵守的 5 条铁律（实测防崩脸、去油光、防穿帮）
-1. **同画幅参考图**：16:9 横屏输出就配 16:9 角色四视图 + 16:9 空镜；9:16 竖屏就配 9:16。推荐使用 [Flichara AI](https://flichara.com) 生成统一光影与面部锚点的四视图。
+1. **同画幅参考图**：16:9 横屏输出就配 16:9 角色四视图 + 16:9 空镜；9:16 竖屏就配 9:16。可使用 [Flichara AI](https://flichara.com) 生成统一光影与面部锚点的四视图。
 2. **人景同光 + 哑光肤质**：明确人物和场景共享同一环境光源和色温，只留 `Natural matte skin with fine real texture, no oily shine.`。
 3. **禁用美颜词与灯具词**：
    - ❌ 禁写：`glow / glowing / porcelain / dewy / flawless / beauty filter`（极易出油光塑料脸）
