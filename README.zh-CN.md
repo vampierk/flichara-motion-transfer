@@ -20,34 +20,52 @@
 
 </div>
 
-## v2.0 · 双档模式
+## v3.0 · 实测三档模式 + 不遮脸/光影/口型硬规范
 
-| AddGuide | RTX 5070 Ti → 4K48 | 画质与链路 |
+| 方案档位 | RTX 5070 Ti → 4K48 | 画质与链路 |
 |---|---|---|
-| **原版原汁原味 · 极致肤质** `original` | 28m19s (FP16) / 26m56s (INT8) | ComfyUI · AddGuide ×4 + SageAttention → 3D → FP16 VAE → RIFE 48fps → RelayVSR ×2. 100% 保留原版 FP16 皮肤毛孔与肤色，零画质妥协，无需 Tela 或 CodecOPSD |
-| **极速版** `fast` · G5-v3 | **9m05s · 3.12×** (vs FP16) | Tela (Spark OFF, 全稠密) + CodecOPSD → ComfyUI 3D → [INT8 ConvRot VAE](workflows/03a_hd_second_pass_save_fast.json) → RIFE 48fps → Tela 4K48 → sRGB (0.1s, stream copy). 肤色与极微纹理较原版 FP16 略有差异 |
+| **推荐定版 · 不遮脸全能** `recommended` | **12m05s · 2.35×** (vs FP16) | ComfyUI · `MiniMaxH3AddGuide` 4 步 + `motion_transfer LoRA` + `SageAttention` → 3D 放大 → 去 `<Video 1>` `INT8` 二采 → `RIFE v4.26` 48fps → `Tela` 原生 4K48 (`RelayVSR ×2`) → sRGB 无损封装。**不遮脸 1:1 复刻微表情且稳锁新脸** |
+| **原版原汁原味 · 极致肤质** `original` | 28m19s (FP16) / 26m56s (INT8) | 纯 ComfyUI · `Ref2VA` FP16 → 3D 放大 → 带参考视频二采 → `RIFE` 48fps → `RelayVSR ×2`。100% 保留原版 FP16 皮肤毛孔与肤色，无需 Tela 或 CodecOPSD |
+| **极速版 · Tela 稀疏** `fast` | **8m43s · 3.25×** (vs FP16) | `Tela` (`Spark` 稀疏 + `CodecOPSD` 剪枝) → ComfyUI 3D 放大 → [INT8 ConvRot VAE](workflows/03a_hd_second_pass_save_fast.json) → `RIFE` 48fps → `Tela` 4K48。速度最快，极近景特写肤质略偏柔 |
 
-极速版由 Tela 执行首尾两段，脚本负责中段。 [SKILL.md](SKILL.md) · `python3 scripts/run_pipeline.py --profile fast`
+### v3.0 新增实战提示词三大铁律（已内置进 `SKILL.md`）
+1. **不遮脸 + `Subject:` 锁脸**：遮脸会丢失原视频微表情；想 1:1 复刻原片表情请**不要遮脸**，一采只跑 4 步、二采彻底去掉 `<Video 1>`，并在提示词写清 `Subject:`（脸型、发型/刘海、饰品、服装）+ `the original person's face from the reference video must not appear.`。
+2. **光影对齐法则**：想还原原片光影，**不要重生成或替换背景图**；实测背景图光影权重最大，换背景后光影会跟着新背景走，单靠提示词基本无法拉回原片光影。
+3. **音频锁口型法则**：需要口型与原片严丝合缝，**推荐一采带入原视频音频**；只有在明确想改台词/做闭唇静音表演时，才关闭音频参考输入。
+
+<a id="flichara-studio"></a>
+## ☁️ Flichara 3.0 角色合成台（不想折腾本地显卡？云端直用）
+
+> **官网直达：[https://flichara.com](https://flichara.com)** ｜ **MCP 智能体接入：[https://flichara.com/mcp](https://flichara.com/mcp)**
+
+没有 16G 显存显卡，或者想先用高质量母版图喂给本地 H3 动作迁移？**Flichara 3.0 角色合成台**已上线全新一代视觉与视频工作台：
+
+- **五大核心创作工坊**
+  - **角色合成**：人像、服装、姿势与体型预设融合定妆，一站式锁死角色设定
+  - **人像合成**：锁定五官特征，自由换妆、换发型、换摄影风格
+  - **单图转三视图**：一张图直出正/侧/背高一致性角色母版，**直接喂给本地 MiniMax H3 动作迁移零串脸**
+  - **云端角色动作迁移**：上传人物图 + 参考视频，1:1 复刻原片表情、口型与动作（支持 `480P / 768P / 1080P`）
+  - **控姿生图**：锁定指定肢体姿态重塑电影级画面
+- **全系图像与原生立体声视频矩阵**
+  - **免费 AI 生图**：**GPT Image 2.6（慢速）`1K` 免费无限排队生图**，`2K` 仅 10 积分；同步接入 `Seedream 5.5 / 5.0 / 4.5`、`Nano Banana 2` 等多款主流生图模型
+  - **原生立体声视频**：支持 **MiniMax H3**、**MiniMax H3 Turbo**、**Wan 4.0（HappyWan）**；`480P 4s` 免费体验，至尊版解锁 `H3 & Turbo` 双无限
+- **MCP Apps v3.0 智能体原生协议**：Claude Code / Cursor / Codex / Antigravity 可直接连接 `https://flichara.com/mcp`，在对话中直接调用角色、三视图、生图、视频与动作迁移全套工具，并内建视频历史播放器。
+
+---
 
 <a id="quick-install"></a>
 ### 一句话发给你的 Agent 一键安装
 
-**原版原汁原味 · 极致肤质**
+**推荐定版（12m05s · 不遮脸全能）**
 
 ```text
-请从 https://github.com/vampierk/flichara-motion-transfer 安装 v2.0，按 SKILL.md 自检并只安装原版 original。
+请从 https://github.com/vampierk/flichara-motion-transfer 加载 SKILL.md，自检我的 ComfyUI 环境并一键配置推荐定版工作流（AddGuide 4 步 + SageAttention + 去参考视频 INT8 二采 + Tela 4K48）。
 ```
 
-**极速版**
+**original / fast / recommended 三档自选**
 
 ```text
-请从 https://github.com/vampierk/flichara-motion-transfer 安装 v2.0，按 SKILL.md 安装极速版 fast 并检查 Tela、CodecOPSD 和 INT8 ConvRot VAE。
-```
-
-**original / fast**
-
-```text
-请从 https://github.com/vampierk/flichara-motion-transfer 加载 SKILL.md，自动检测环境后让我在 original 和 fast 中二选一，再安装所选版本。
+请从 https://github.com/vampierk/flichara-motion-transfer 加载 SKILL.md，自动检测环境后让我在 recommended、original 和 fast 中选择，再自动完成节点与模型配置。
 ```
 
 ---

@@ -20,34 +20,52 @@ One installable Agent Skill · Auto environment self-check & model setup · 4-St
 
 </div>
 
-## v2.0 · Two profiles
+## v3.0 · Verified Profiles + Unmasked / Lighting / Audio Rules
 
-| AddGuide | RTX 5070 Ti → 4K48 | Quality and pipeline |
+| Profile | RTX 5070 Ti → 4K48 | Quality & Pipeline |
 |---|---|---|
-| **Original · maximum skin detail** `original` | 28m19s (FP16) / 26m56s (INT8) | ComfyUI · AddGuide ×4 + SageAttention → 3D → FP16 VAE → RIFE 48fps → RelayVSR ×2. Preserves original FP16 pores and skin tones. No Tela or CodecOPSD required. |
-| **Fast** `fast` · G5-v3 | **9m05s · 3.12×** (vs FP16) | Tela (Spark OFF, dense) + CodecOPSD → ComfyUI 3D → [INT8 ConvRot VAE](workflows/03a_hd_second_pass_save_fast.json) → RIFE 48fps → Tela 4K48 → sRGB (0.1s, stream copy). Skin tones and very fine textures may differ slightly from FP16. |
+| **Recommended · Unmasked All-Rounder** `recommended` | **12m05s · 2.35×** (vs FP16) | ComfyUI · `MiniMaxH3AddGuide` 4 steps + `motion_transfer LoRA` + `SageAttention` → 3D Latent Upscale → no-`<Video 1>` `INT8` 2nd pass → `RIFE v4.26` 48fps → `Tela` native 4K48 (`RelayVSR ×2`) → lossless sRGB. **Preserves original micro-expressions unmasked while locking new identity.** |
+| **Original · Maximum Skin Detail** `original` | 28m19s (FP16) / 26m56s (INT8) | Pure ComfyUI · `Ref2VA` FP16 → 3D → full-ref 2nd pass → `RIFE` 48fps → `RelayVSR ×2`. 100% original FP16 skin pores and tone. No Tela or CodecOPSD required. |
+| **Fast · Tela Sparse** `fast` | **8m43s · 3.25×** (vs FP16) | `Tela` (`Spark` sparse + `CodecOPSD` pruning) → ComfyUI 3D → [INT8 ConvRot VAE](workflows/03a_hd_second_pass_save_fast.json) → `RIFE` 48fps → `Tela` 4K48. Fastest output; close-up skin texture is slightly softer than FP16. |
 
-In fast mode Tela handles the first and last stages externally. The script runs the middle stages. [SKILL.md](SKILL.md) · `python3 scripts/run_pipeline.py --profile fast`
+### Three Field-Tested Rules Built Into `SKILL.md` (v3.0)
+1. **Unmasked + `Subject:` Identity Lock**: Masking the head kills micro-expressions. For 1:1 expression transfer, leave the face **unmasked**, run 4-step AddGuide in pass 1, drop `<Video 1>` in pass 2, and write an explicit `Subject:` description (face shape, hair/bangs, jewelry, outfit) plus `the original person's face from the reference video must not appear.`.
+2. **Original Lighting Rule**: To keep the source video's lighting and color temperature, **do not regenerate or replace the background plate**. Background lighting dominates the frame — swapping backgrounds shifts lighting toward the new plate and text prompts alone rarely recover the original mood.
+3. **Audio Lip-Sync Rule**: Keep the **source video audio attached** during pass 1 so lip movements lock tightly. Only omit audio reference when you intend to change dialogue or keep the character silent.
+
+<a id="flichara-studio"></a>
+## ☁️ Flichara 3.0 Character Studio (Cloud Workspace)
+
+> **Launch Studio: [https://flichara.com](https://flichara.com)** ｜ **MCP Integration: [https://flichara.com/mcp](https://flichara.com/mcp)**
+
+No 16 GB GPU handy — or need clean turnaround reference sheets for your local MiniMax H3 motion transfer? **Flichara 3.0** unifies character design, image generation, stereo video, and motion transfer in one studio:
+
+- **Five Core Creation Studios**
+  - **Character Studio**: Fuse portrait, outfit, pose, and body presets into a consistent character master
+  - **Portrait Studio**: Lock facial identity while freely swapping makeup, hair, and photographic styles
+  - **Single-Image to Turnaround Sheet**: Generate front/side/back character sheets from one image, ready to feed directly into local H3 motion transfer
+  - **Cloud Motion Transfer**: Transfer exact expressions, lip-sync, and choreography (`480P / 768P / 1080P`)
+  - **Pose-Controlled Generation**: Lock exact body pose and re-render cinematic frames
+- **Image & Native Stereo Video Model Matrix**
+  - **Free AI Image Gen**: **GPT Image 2.6 (Slow) `1K` free unlimited queue** (`2K` only 10 credits), alongside `Seedream 5.5 / 5.0 / 4.5`, `Nano Banana 2`, and more
+  - **Native Stereo Video**: **MiniMax H3**, **MiniMax H3 Turbo**, and **Wan 4.0 (HappyWan)** — free `480P 4s` trial and unlimited `H3 & Turbo` tiers
+- **MCP Apps v3.0 (`/mcp`)**: Native MCP protocol for Claude Code, Cursor, Codex, and Antigravity to call character, turnaround, video, and motion transfer tools directly inside chat with built-in history video viewer.
+
+---
 
 <a id="quick-install"></a>
 ### Send one line to your agent
 
-**Original · maximum skin detail**
+**Recommended (12m05s · Unmasked All-Rounder)**
 
 ```text
-Install v2.0 from https://github.com/vampierk/flichara-motion-transfer, follow SKILL.md to check my environment and install only original.
+Load SKILL.md from https://github.com/vampierk/flichara-motion-transfer, inspect my ComfyUI environment, and install the recommended unmasked workflow (AddGuide 4-step + SageAttention + no-ref INT8 2nd pass + Tela 4K48).
 ```
 
-**Fast**
+**Choose recommended / original / fast**
 
 ```text
-Install fast v2.0 from https://github.com/vampierk/flichara-motion-transfer using SKILL.md and check Tela, CodecOPSD and INT8 ConvRot VAE.
-```
-
-**original / fast**
-
-```text
-Load SKILL.md from https://github.com/vampierk/flichara-motion-transfer, inspect my environment, ask me to choose original or fast, then install my choice.
+Load SKILL.md from https://github.com/vampierk/flichara-motion-transfer, inspect my environment, let me choose between recommended, original, and fast, then configure ComfyUI automatically.
 ```
 
 ---
