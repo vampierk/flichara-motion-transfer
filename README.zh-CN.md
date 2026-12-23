@@ -40,7 +40,11 @@
 
 > **官网直达：[https://flichara.com](https://flichara.com)** ｜ **MCP 智能体接入：[https://flichara.com/mcp](https://flichara.com/mcp)** ｜ **支持 7 种语言**（简/繁/英/法/日/韩/阿，支持 RTL）
 
-如果你手头没有 **16G 显存显卡**、不想折腾 46 GB 模型下载与 ComfyUI 节点报错，或者想先在云端把角色四视图母版做好再喂给本地 H3，**Flichara AI** 把 **MiniMax H3 生视频、1:1 动作迁移、角色一致性合成台与 35 款主流模型**打包进了一个零门槛工作台——**价格压到极低，还能先免费体验**。
+如果你手头没有 **16G 显存显卡**、不想折腾 46 GB 模型下载与 ComfyUI 节点报错，或者想先在云端把角色四视图母版做好再喂给本地 H3，**Flichara AI** 把 **MiniMax H3 生视频、1:1 动作迁移、角色一致性合成台与 35 款主流模型**打包进了一个零门槛工作台：
+
+- **免费体验**：`MiniMax H3 Turbo 480P · 4 秒` 慢速免费生成（不限每日次数）、`GPT Image 2.6（慢速）1K` 免费无限排队生图、新注册即送 **20 永久积分**（无需绑卡）。
+- **超低单价**：至尊年付 `MiniMax H3 Turbo 480P` 低至 **¥0.069/秒**、`768P` 低至 **¥0.17/秒**；云端动作迁移 `480P` 3 积分/秒、`768P` 6 积分/秒、`1080P` 二采 9 积分/秒（一键 **60fps 补帧仅 5 积分**）；角色四视图 2K 低至 **10 积分/张**。
+- **套餐价格**：新手试用包仅 **$3 / 200 积分**（一次性不自动续费）；年付会员低至 **$8/月**（专业版 1,000 积分）、**$16/月**（旗舰版 2,500 积分 + `H3 Turbo` 无限慢速）、**$24/月**（至尊版 5,000 积分 + **`H3 & H3 Turbo` 双无限慢速**），失败自动全额退分。
 
 ![Flichara AI 首页实拍](docs/images/flichara/01-home.png)
 
@@ -57,9 +61,9 @@
 
 ### 核心界面实拍
 
-| 视频生成工作台（35 款模型 · 8 大视频厂商） | 云端 1:1 角色动作迁移 |
+| 角色四视图延展实拍（正背身 + 大头，一键去角色迁移） | 免费 AI 视频生成器（MiniMax H3 Turbo 480P · 4s 免费 + 动作迁移） |
 | :---: | :---: |
-| ![Flichara 视频生成工作台与 8 大厂商模型列表](docs/images/flichara/02-video-studio-models.png) | ![Flichara 云端角色动作迁移工作台](docs/images/flichara/04-motion-transfer.png) |
+| ![Flichara 角色四视图延展实拍（12 组动漫与写实正背身+大头母版）](docs/images/flichara/02-turnaround-results.jpg) | ![Flichara 免费 AI 视频生成器（MiniMax H3 Turbo 480P 4s 免费体验与动作迁移入口）](docs/images/flichara/04-free-video-generator.jpg) |
 
 <details>
 <summary><b>点击展开更多工作台、五大资产库与 MCP 插件生态实拍图（6 张）</b></summary>

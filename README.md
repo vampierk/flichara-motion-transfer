@@ -40,7 +40,11 @@ One installable Agent Skill · Auto environment self-check & model setup · 4-St
 
 > **Launch Studio: [https://flichara.com](https://flichara.com)** ｜ **MCP Integration: [https://flichara.com/mcp](https://flichara.com/mcp)** ｜ **7 Languages** (EN, zh-CN, zh-TW, FR, JA, KO, AR with RTL)
 
-No 16 GB VRAM card? Don't want to download 46 GB of weights or debug ComfyUI nodes? Or just want clean four-view character sheets to feed into your local H3 workflow? **Flichara AI** puts **MiniMax H3 video generation, 1:1 cloud motion transfer, character consistency studios, and 35 top AI models** into one zero-setup workspace — **built for low-spec creators at ultra-low pricing, with a genuinely free tier to start.**
+No 16 GB VRAM card? Don't want to download 46 GB of weights or debug ComfyUI nodes? Or just want clean four-view character sheets to feed into your local H3 workflow? **Flichara AI** puts **MiniMax H3 video generation, 1:1 cloud motion transfer, character consistency studios, and 35 top AI models** into one zero-setup workspace:
+
+- **Free Tier**: Free slow-queue **`MiniMax H3 Turbo` 480P · 4s** (no daily cap), free unlimited **`GPT Image 2.6 (Slow)` 1K**, plus **20 permanent bonus credits** on sign-up (no card required).
+- **Ultra-Low Unit Rates**: On Supreme annual plans, `MiniMax H3 Turbo 480P` drops to **¥0.069/s (~$0.0096/s)** and `768P` to **¥0.17/s**; cloud motion transfer is `480P` 3 cr/s, `768P` 6 cr/s, `1080P` 2nd pass 9 cr/s (**5-credit 60fps RIFE interpolation**); 2K character turnaround sheets start at **10 credits/image**.
+- **Transparent Plans**: Starter Trial Pack is just **$3 / 200 credits** (one-time, no auto-renew); annual subscriptions start at **$8/mo** (Pro · 1,000 cr), **$16/mo** (Flagship · 2,500 cr + unlimited slow `H3 Turbo`), and **$24/mo** (Supreme · 5,000 cr + **unlimited slow `H3 & H3 Turbo`**), with 100% auto-refund on failure.
 
 ![Flichara AI Home](docs/images/flichara/01-home.png)
 
@@ -57,9 +61,9 @@ No 16 GB VRAM card? Don't want to download 46 GB of weights or debug ComfyUI nod
 
 ### Workspace Snapshots
 
-| Video Studio (35 Models · 8 Video Vendors) | 1:1 Cloud Motion Transfer |
+| Character Turnaround Sheet Gallery (Front/Back + Portrait · One-Click Motion Transfer) | Free AI Video Generator (MiniMax H3 Turbo 480P · 4s Free Tier & Motion Transfer) |
 | :---: | :---: |
-| ![Flichara Video Studio and 8 Vendor Model List](docs/images/flichara/02-video-studio-models.png) | ![Flichara Cloud Motion Transfer Studio](docs/images/flichara/04-motion-transfer.png) |
+| ![Flichara Character Turnaround Sheet Gallery (12 anime & realistic multi-view sheets)](docs/images/flichara/02-turnaround-results.jpg) | ![Flichara Free AI Video Generator (MiniMax H3 Turbo 480P 4s free tier and motion transfer)](docs/images/flichara/04-free-video-generator.jpg) |
 
 <details>
 <summary><b>Click to expand more studio, asset library & MCP screenshots (6 images)</b></summary>
