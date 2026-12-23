@@ -198,7 +198,13 @@ def main():
                 }
                 if sub in loader_map:
                     lcls, lkey = loader_map[sub]
-                    choices = api_obj.get(lcls, {}).get("input", {}).get("required", {}).get(lkey, [[]])[0]
+                    spec = api_obj.get(lcls, {}).get("input", {}).get("required", {}).get(lkey, [])
+                    choices = []
+                    if isinstance(spec, list) and spec:
+                        if isinstance(spec[0], list):
+                            choices = spec[0]
+                        elif spec[0] == "COMBO" and len(spec) > 1 and isinstance(spec[1], dict):
+                            choices = spec[1].get("options", [])
                     if isinstance(choices, list):
                         found = any(fname in str(c) for c in choices)
             res.append({"subdir": sub, "filename": fname, "size_gb": size_gb, "desc": desc, "installed": found})
