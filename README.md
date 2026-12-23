@@ -18,6 +18,8 @@ One installable Agent Skill · Auto environment self-check & model setup · 4-St
 
 [中文图文教程](docs/使用教程_图文版.md) · [Flichara AI Studio](https://flichara.com) · [Workflow JSONs](workflows/) · [Prompt Templates](templates/)
 
+> **Don't have a 16 GB GPU?** Skip local setup and run **MiniMax H3** in the cloud on [**Flichara AI**](https://flichara.com): **free unlimited-retry `MiniMax H3 Turbo` 480P · 4s slow queue**, paid generation from **¥0.069/s (~1¢/s)**, and **free unlimited `GPT Image 2.6 (Slow)` 1K** → [Explore features & pricing](#flichara-studio)
+
 </div>
 
 ## v3.0 · Verified Profiles + Unmasked / Lighting / Audio Rules
@@ -34,22 +36,47 @@ One installable Agent Skill · Auto environment self-check & model setup · 4-St
 3. **Audio Lip-Sync Rule**: Keep the **source video audio attached** during pass 1 so lip movements lock tightly. Only omit audio reference when you intend to change dialogue or keep the character silent.
 
 <a id="flichara-studio"></a>
-## ☁️ Flichara 3.0 Character Studio (Cloud Workspace)
+## ☁️ Low-Spec GPU? Run MiniMax H3 in the Cloud on Flichara AI (Ultra-Low Pricing + Free Tier)
 
-> **Launch Studio: [https://flichara.com](https://flichara.com)** ｜ **MCP Integration: [https://flichara.com/mcp](https://flichara.com/mcp)**
+> **Launch Studio: [https://flichara.com](https://flichara.com)** ｜ **MCP Integration: [https://flichara.com/mcp](https://flichara.com/mcp)** ｜ **7 Languages** (EN, zh-CN, zh-TW, FR, JA, KO, AR with RTL)
 
-No 16 GB GPU handy — or need clean turnaround reference sheets for your local MiniMax H3 motion transfer? **Flichara 3.0** unifies character design, image generation, stereo video, and motion transfer in one studio:
+No 16 GB VRAM card? Don't want to download 46 GB of weights or debug ComfyUI nodes? Or just want clean four-view character sheets to feed into your local H3 workflow? **Flichara AI** puts **MiniMax H3 video generation, 1:1 cloud motion transfer, character consistency studios, and 35 top AI models** into one zero-setup workspace — **built for low-spec creators at ultra-low pricing, with a genuinely free tier to start.**
 
-- **Five Core Creation Studios**
-  - **Character Studio**: Fuse portrait, outfit, pose, and body presets into a consistent character master
-  - **Portrait Studio**: Lock facial identity while freely swapping makeup, hair, and photographic styles
-  - **Single-Image to Turnaround Sheet**: Generate front/side/back character sheets from one image, ready to feed directly into local H3 motion transfer
-  - **Cloud Motion Transfer**: Transfer exact expressions, lip-sync, and choreography (`480P / 768P / 1080P`)
-  - **Pose-Controlled Generation**: Lock exact body pose and re-render cinematic frames
-- **Image & Native Stereo Video Model Matrix**
-  - **Free AI Image Gen**: **GPT Image 2.6 (Slow) `1K` free unlimited queue** (`2K` only 10 credits), alongside `Seedream 5.5 / 5.0 / 4.5`, `Nano Banana 2`, and more
-  - **Native Stereo Video**: **MiniMax H3**, **MiniMax H3 Turbo**, and **Wan 4.0 (HappyWan)** — free `480P 4s` trial and unlimited `H3 & Turbo` tiers
-- **MCP Apps v3.0 (`/mcp`)**: Native MCP protocol for Claude Code, Cursor, Codex, and Antigravity to call character, turnaround, video, and motion transfer tools directly inside chat with built-in history video viewer.
+![Flichara AI Home](docs/images/flichara/01-home.png)
+
+### Why Creators Without High-End GPUs Choose Flichara
+
+| Highlight | What You Get Out of the Box |
+| :--- | :--- |
+| **Genuinely Free Starter Tier** | Web **`MiniMax H3 Turbo` 480P · 4s slow queue for free** (no daily cap, quick human check before submit); **`GPT Image 2.6 (Slow)` 1K free unlimited queue** (2K is just 10 credits); **20 permanent bonus credits** on sign-up (no card required) |
+| **Ultra-Low MiniMax H3 Pricing** | On Supreme annual plans, 1 credit drops to **¥0.035**: `MiniMax H3 Turbo 480P` from **¥0.069/s**, `768P` from **¥0.17/s**; Starter Trial Pack is just **$3 / 200 credits** (one-time, no auto-renew); Flagship `$16/mo` unlocks unlimited slow `H3 Turbo`, Supreme `$24/mo` unlocks **unlimited slow `H3 & H3 Turbo`** (up to 40% off annually) |
+| **1:1 Cloud Motion Transfer & Post-Processing** | Simple 3-slot UI (character image + motion video ≤15s + optional background): preview in `480P` (3 credits/s) or `768P` (6 credits/s), then upgrade to **`1080P` (9 credits/s) 2nd pass** + **5-credit 60fps RIFE interpolation**; failed jobs are **automatically refunded 100%**, paid tiers include commercial rights & watermark-free downloads |
+| **35 Top Models in One Workspace** | No juggling multiple accounts or top-ups — switch freely across **16 image models + 18 video models + 1 motion transfer model**: `MiniMax H3 / Turbo / Max`, `Meta Muse Video 2 & Muse Image 2`, `Sand.ai MAGI-2`, `Wan 4.0 (HappyWan)` (up to 45s native audio), `Seedream 5.5` / `Seedance 2.6`, `Google Veo 3.1` / `Nano Banana 3` (up to 8K), `Kling 4.0`, and `Grok Imagine 2.0` |
+| **Consistent Character Pipeline + 5 Asset Libraries** | Full loop from Portrait Studio → Character Studio → Single-Image to Turnaround Sheet (download straight into local H3 for zero face drift) → Pose Studio → Motion Transfer / Multi-Ref Video; includes **1,449 outfits**, **779 pose groups (1,439 images, mannequin & Depth maps)**, **portrait library**, **41 hairstyles**, and **10 makeup styles** |
+| **Remote MCP v3.0 & MCP Apps** | Connect **Codex, Claude Code, Cursor, Antigravity, OpenClaw, Hermes, and WorkBuddy** in two lines via standard OAuth Remote MCP + built-in Skill; ships **12 remote tools**, presigned direct uploads, and interactive media/motion-transfer windows *(free tiers are web-only; MCP uses paid channels with automatic failure refunds)* |
+
+### Workspace & Pricing Snapshots
+
+| Video Studio (35 Models · 8 Video Vendors) | 1:1 Cloud Motion Transfer |
+| :---: | :---: |
+| ![Flichara Video Studio and 8 Vendor Model List](docs/images/flichara/02-video-studio-models.png) | ![Flichara Cloud Motion Transfer Studio](docs/images/flichara/04-motion-transfer.png) |
+
+![Flichara Pricing and Unlimited H3 Tiers](docs/images/flichara/10-pricing.png)
+
+<details>
+<summary><b>Click to expand more studio, asset library & MCP screenshots (6 images)</b></summary>
+
+| Character Studio (Face + Outfit + Body Control) | Single Image to 3/4-View Turnaround Sheet |
+| :---: | :---: |
+| ![Flichara Character Studio](docs/images/flichara/05-character-studio.png) | ![Flichara Single Image to Turnaround Sheet](docs/images/flichara/06-reference-sheet.png) |
+| **AI Image Studio (16 Models · Free 1K Tier)** | **Outfit Library (1,449 Categorized Styles)** |
+| ![Flichara AI Image Studio](docs/images/flichara/03-image-studio.png) | ![Flichara Outfit Library](docs/images/flichara/07-costumes-library.png) |
+| **Pose Library (779 Groups · Mannequin & Depth)** | **Remote MCP v3.0 & Plugin Setup** |
+| ![Flichara Pose Library](docs/images/flichara/08-poses-library.png) | ![Flichara Remote MCP and Plugin Page](docs/images/flichara/09-mcp-plugin.png) |
+
+</details>
+
+> Character composition and turnaround sheets offer two 2K options: `GPT Image 2.6 (Slow)` at **10 credits** and direct 2K at **22 credits** (auto-refunded on failure). Specs & pricing reflect the live production site (`https://flichara.com`) as of 2026-12-24.
 
 ---
 
@@ -152,13 +179,9 @@ https://github.com/user-attachments/assets/de503609-e2fe-4cb8-84e9-a32ff26fd568
 
 ---
 
-## [Flichara AI](https://flichara.com)
+## Need Cloud GPU Power or Turnaround Character Sheets?
 
-Supports four-view character sheets, outfit changes and consistent identity across views.
-
-![Flichara AI Character Compose Studio](docs/images/flichara_studio_compose.png)
-![Flichara AI Single Image to Four-View](docs/images/flichara_single_to_4view.png)
-![Flichara AI Outfit Library](docs/images/flichara_outfit_library.png)
+Skip local VRAM headaches and try [**Flichara AI (`flichara.com`)**](#flichara-studio) — featuring **free `MiniMax H3 Turbo` 480P · 4s slow queue**, ultra-low pricing from **¥0.069/s**, **35 top models** in one studio, and built-in character consistency tools with 5 reusable asset libraries.
 
 ---
 

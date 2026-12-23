@@ -18,6 +18,8 @@
 
 [中文图文教程](docs/使用教程_图文版.md) · [Flichara AI 工作室](https://flichara.com) · [工作流 JSON](workflows/) · [提示词模板](templates/)
 
+> **显卡配置不够 / 没有 16G 显存？** 不用硬扛本地部署，直接前往 [**Flichara AI**](https://flichara.com) 云端跑 **MiniMax H3**：`MiniMax H3 Turbo 480P · 4 秒` **慢速免费体验（不限每日次数）**，付费低至 **¥0.069/秒**，`GPT Image 2.6（慢速）1K` 免费无限排队生图 → [查看完整亮点与价格](#flichara-studio)
+
 </div>
 
 ## v3.0 · 实测三档模式 + 不遮脸/光影/口型硬规范
@@ -34,22 +36,47 @@
 3. **音频锁口型法则**：需要口型与原片严丝合缝，**推荐一采带入原视频音频**；只有在明确想改台词/做闭唇静音表演时，才关闭音频参考输入。
 
 <a id="flichara-studio"></a>
-## ☁️ Flichara 3.0 角色合成台（不想折腾本地显卡？云端直用）
+## ☁️ 显卡配置不够？直接用 Flichara AI 云端跑 MiniMax H3（超低价 + 真免费体验）
 
-> **官网直达：[https://flichara.com](https://flichara.com)** ｜ **MCP 智能体接入：[https://flichara.com/mcp](https://flichara.com/mcp)**
+> **官网直达：[https://flichara.com](https://flichara.com)** ｜ **MCP 智能体接入：[https://flichara.com/mcp](https://flichara.com/mcp)** ｜ **支持 7 种语言**（简/繁/英/法/日/韩/阿，支持 RTL）
 
-没有 16G 显存显卡，或者想先用高质量母版图喂给本地 H3 动作迁移？**Flichara 3.0 角色合成台**已上线全新一代视觉与视频工作台：
+如果你手头没有 **16G 显存显卡**、不想折腾 46 GB 模型下载与 ComfyUI 节点报错，或者想先在云端把角色四视图母版做好再喂给本地 H3，**Flichara AI** 把 **MiniMax H3 生视频、1:1 动作迁移、角色一致性合成台与 35 款主流模型**打包进了一个零门槛工作台——**价格压到极低，还能先免费体验**。
 
-- **五大核心创作工坊**
-  - **角色合成**：人像、服装、姿势与体型预设融合定妆，一站式锁死角色设定
-  - **人像合成**：锁定五官特征，自由换妆、换发型、换摄影风格
-  - **单图转三视图**：一张图直出正/侧/背高一致性角色母版，**直接喂给本地 MiniMax H3 动作迁移零串脸**
-  - **云端角色动作迁移**：上传人物图 + 参考视频，1:1 复刻原片表情、口型与动作（支持 `480P / 768P / 1080P`）
-  - **控姿生图**：锁定指定肢体姿态重塑电影级画面
-- **全系图像与原生立体声视频矩阵**
-  - **免费 AI 生图**：**GPT Image 2.6（慢速）`1K` 免费无限排队生图**，`2K` 仅 10 积分；同步接入 `Seedream 5.5 / 5.0 / 4.5`、`Nano Banana 2` 等多款主流生图模型
-  - **原生立体声视频**：支持 **MiniMax H3**、**MiniMax H3 Turbo**、**Wan 4.0（HappyWan）**；`480P 4s` 免费体验，至尊版解锁 `H3 & Turbo` 双无限
-- **MCP Apps v3.0 智能体原生协议**：Claude Code / Cursor / Codex / Antigravity 可直接连接 `https://flichara.com/mcp`，在对话中直接调用角色、三视图、生图、视频与动作迁移全套工具，并内建视频历史播放器。
+![Flichara AI 首页实拍](docs/images/flichara/01-home.png)
+
+### 为什么推荐配置不高的小伙伴直接用 Flichara？
+
+| 核心优势 | 你能直接用到什么 |
+| :--- | :--- |
+| **真免费 · 零门槛体验** | 网页端 **`MiniMax H3 Turbo` 480P · 4 秒慢速免费体验**（不限每日次数，提交前完成人机验证即可）；**`GPT Image 2.6（慢速）` 1K 免费无限排队生图**（2K 仅 10 积分）；新注册登录即送 **20 永久积分**（无需绑卡） |
+| **MiniMax H3 极致低价** | 至尊年付下 1 积分低至 **¥0.035**：`MiniMax H3 Turbo 480P` 低至 **¥0.069/秒**，`768P` 低至 **¥0.17/秒**；新手试用包仅 **$3 / 200 积分**（一次性不自动续费）；旗舰版 `$16/月` 享 `H3 Turbo` 无限慢速，至尊版 `$24/月` 享 **`H3 & H3 Turbo` 双无限慢速**（年付最高省 40%） |
+| **1:1 云端动作迁移 & 后处理** | 极简三槽位（角色图 + 动作视频 ≤15s + 可选背景图）：`480P`（3 积分/秒）/ `768P`（6 积分/秒）先预览，满意再升 **`1080P`（9 积分/秒）二采精修**，支持 **5 积分一键 60fps RIFE 补帧**；任务失败**自动全额退分**，付费享完整商业授权与无水印高清下载 |
+| **35 款主流模型一站切换** | 无需分别注册充值多家平台，在一个工作台自由切换 **16 款图片模型 + 18 款视频模型 + 1 款动作迁移模型**：覆盖 `MiniMax H3 / Turbo / Max`、`Meta Muse Video 2 & Muse Image 2`、`Sand.ai MAGI-2`、`Wan 4.0 (HappyWan)`（最长 45 秒原生有声）、`Seedream 5.5` / `Seedance 2.6`、`Google Veo 3.1` / `Nano Banana 3`（最高 8K）、`Kling 4.0`、`Grok Imagine 2.0` |
+| **全链路角色一致性 + 五大资产库** | 打通「人像工坊 → 角色合成台 → 单图转三/四视图母版 → 控姿生图 → 动作迁移 / 多图参考视频」闭环（母版图也可直接下载喂给本地 H3 零串脸）；内置 **1,449 套男女装穿搭**、**779 组动作姿势（1,439 张单图，含素体与 Depth 深度图）**、**人像库**、**41 款发型**、**10 款妆容** |
+| **Remote MCP v3.0 & MCP Apps** | 通过标准 OAuth 远程 MCP 与内置 Skill，两行指令接入 **Codex、Claude Code、Cursor、Antigravity、OpenClaw、Hermes、WorkBuddy**；内置 **12 个远程工具**、预签名直传与交互式媒体预览/动作迁移窗口（注：免费生图/视频仅限网页端，MCP 为付费通道且失败全额退分） |
+
+### 核心界面与价格实拍
+
+| 视频生成工作台（35 款模型 · 8 大视频厂商） | 云端 1:1 角色动作迁移 |
+| :---: | :---: |
+| ![Flichara 视频生成工作台与 8 大厂商模型列表](docs/images/flichara/02-video-studio-models.png) | ![Flichara 云端角色动作迁移工作台](docs/images/flichara/04-motion-transfer.png) |
+
+![Flichara 定价方案与 H3 双无限权益对比](docs/images/flichara/10-pricing.png)
+
+<details>
+<summary><b>点击展开更多工作台、五大资产库与 MCP 插件生态实拍图（6 张）</b></summary>
+
+| 角色合成台（锁定五官 + 换装 + 身材/体重） | 单图转三/四视图母版（直喂本地 H3） |
+| :---: | :---: |
+| ![Flichara 角色合成台](docs/images/flichara/05-character-studio.png) | ![Flichara 单图转角色三/四视图](docs/images/flichara/06-reference-sheet.png) |
+| **AI 生图工作台（16 款模型 · 1K 免费无限）** | **服装穿搭库（1,449 套男女装全场景分类）** |
+| ![Flichara AI 生图工作台](docs/images/flichara/03-image-studio.png) | ![Flichara 服装穿搭库](docs/images/flichara/07-costumes-library.png) |
+| **动作姿势库（779 组素体与 Depth 深度图）** | **Remote MCP v3.0 & Plugin 接入页** |
+| ![Flichara 动作姿势库](docs/images/flichara/08-poses-library.png) | ![Flichara Remote MCP 与 Plugin 接入页](docs/images/flichara/09-mcp-plugin.png) |
+
+</details>
+
+> 角色合成 / 四视图等创作工具支持双档 2K 方案：`GPT Image 2.6（慢速）` 2K 仅 **10 积分**，直出 2K **22 积分**（失败自动退分）。定价与模型列表采集自 2026-12-24 线上环境（`https://flichara.com`）。
 
 ---
 
@@ -152,13 +179,9 @@ https://github.com/user-attachments/assets/de503609-e2fe-4cb8-84e9-a32ff26fd568
 
 ---
 
-## [Flichara AI](https://flichara.com)
+## 需要云端算力或角色四视图母版？
 
-支持角色四视图、换装和跨视角角色一致性。
-
-![Flichara AI 角色合成工作室](docs/images/flichara_studio_compose.png)
-![Flichara AI 单图转四视图](docs/images/flichara_single_to_4view.png)
-![Flichara AI 服装库](docs/images/flichara_outfit_library.png)
+不想在本地折腾显存与模型配置，直接访问 [**Flichara AI (`flichara.com`)**](#flichara-studio) —— 支持 **MiniMax H3 Turbo 480P · 4 秒免费体验**、低至 **¥0.069/秒** 超低价视频生成、35 款主流模型一站切换，以及开箱即用的角色合成台与五大资产库。
 
 ---
 
