@@ -40,6 +40,7 @@ MOTION_MODELS = [
 
 
 FAST_VAE = "minimax_h3_video_vae_int8_convrot.safetensors"
+CODECOPSD_LORA = "codecopsd_minimax_h3_ref2va.safetensors"
 
 
 def fast_tools():
@@ -204,13 +205,14 @@ def main():
         return res
 
     req_models = check_model_list(REQUIRED_MODELS + MOTION_MODELS)
-    fast_models = check_model_list([("vae", FAST_VAE, 2.5, "INT8 ConvRot VAE (recommended & fast)")])
+    rec_models = check_model_list([("vae", FAST_VAE, 2.62, "INT8 ConvRot VAE (recommended & fast)")])
+    codec_models = check_model_list([("loras", CODECOPSD_LORA, 2.44, "CodecOPSD pruning LoRA (fast only)")])
     tools = fast_tools()
     profiles = {}
     if args.profile in ("recommended", "all"):
         profiles["recommended"] = (
             nodes_status,
-            req_models + fast_models,
+            req_models + rec_models,
             {"Tela": tools["Tela"]},
         )
     if args.profile in ("original", "both", "all"):
@@ -218,7 +220,7 @@ def main():
     if args.profile in ("fast", "both", "all"):
         profiles["fast"] = (
             [n for n in nodes_status if n["node"] in shared_classes],
-            req_models + fast_models,
+            req_models + rec_models + codec_models,
             tools,
         )
 

@@ -130,7 +130,7 @@ def main():
 
     print(f"Profile: {args.profile}")
     if args.profile in ("recommended", "fast"):
-        from check_env import FAST_VAE, fast_tools
+        from check_env import CODECOPSD_LORA, FAST_VAE, fast_tools
         tools = fast_tools()
         print(f"Tela: {tools['Tela'] or 'MISSING'}")
         if args.profile == "recommended":
@@ -140,10 +140,14 @@ def main():
             print(f"CodecOPSD: {tools['CodecOPSD'] or 'MISSING'}")
             print("Install a CodecOPSD-enabled Tela build on the render host. Set TELA_BIN to its executable "
                   "and CODECOPSD_PATH to the installed CodecOPSD module (Spark + CodecOPSD).")
+            if not args.nodes_only:
+                codec_lora = comfy_dir / "models" / "loras" / CODECOPSD_LORA
+                if not codec_lora.is_file() or codec_lora.stat().st_size <= 1_000_000:
+                    print(f"[manual] Place the CodecOPSD pruning LoRA (~2.44 GB) at {codec_lora}")
         if not args.nodes_only:
             vae = comfy_dir / "models" / "vae" / FAST_VAE
             if not vae.is_file() or vae.stat().st_size <= 1_000_000:
-                print(f"[manual] Place the H3 INT8 ConvRot VAE at {vae}")
+                print(f"[manual] Place the H3 INT8 ConvRot VAE (~2.62 GB) at {vae}")
     if not args.models_only:
         print("Check ComfyUI Core frame interpolation (RIFE v4.26) and H3 nodes. AddGuide 4-step requires "
               "MiniMaxH3MemoryEfficientSageAttentionPatch (3140) and compatible SageAttention.")

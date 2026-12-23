@@ -85,16 +85,8 @@
 <a id="quick-install"></a>
 ### 一句话发给你的 Agent 一键安装
 
-**推荐定版（12m05s · 不遮脸全能）**
-
 ```text
-请从 https://github.com/vampierk/flichara-motion-transfer 加载 SKILL.md，自检我的 ComfyUI 环境并一键配置推荐定版工作流（AddGuide 4 步 + SageAttention + 去参考视频 INT8 二采 + Tela 4K48）。
-```
-
-**original / fast / recommended 三档自选**
-
-```text
-请从 https://github.com/vampierk/flichara-motion-transfer 加载 SKILL.md，自动检测环境后让我在 recommended、original 和 fast 中选择，再自动完成节点与模型配置。
+请从 https://github.com/vampierk/flichara-motion-transfer 加载 SKILL.md，自动检测我的环境后让我在 recommended（推荐定版）、original 和 fast 中选择，再自动完成节点与模型配置。
 ```
 
 ---
@@ -268,18 +260,22 @@ Static close-up portrait at 29° angle. Only one person is in frame: <Subject 1>
 | **动作迁移 LoRA** | **`minimax_h3_motion_transfer_v1.0_ref2va.safetensors`**（~0.6 GB，`loras/`） | 全档位（动作迁移） | 驱动 `AddGuide` 精准复刻原片肢体/手势/微表情；**提示词开头必须带 `motion_transfer:` 才能激活**（默认 `strength=1.0`） |
 | **加速视频 VAE** | **`minimax_h3_video_vae_int8_convrot.safetensors`**（~2.5 GB，`vae/`） | `recommended` / `fast` | 大幅提速 1088p 二采解码；肤色与极微纹理略区别于 `FP16 VAE`，需要绝对零色差可切回 `original` 档 |
 
-### 所需模型（基础合计约 46 GB，由 `install_missing.py` 自动安装）
+### 所需模型（按档位：`original` ~46.6 GB / `recommended` ~49.2 GB / 全三档 ~51.6 GB）
+
+> `Tela` 通过 `COMFYUI_MODELS` 直接复用同一份 ComfyUI `models/` 目录，**无需重复下载第二份主模型**。
+
 | 目标目录与文件名 | 大小 | 用途 |
 | :--- | :---: | :--- |
 | `diffusion_models/`<br>`10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ.safetensors` | ~19.3 GB | H3 PRISM2 4/6 步音视频主模型 |
 | `text_encoders/`<br>`qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | ~15.0 GB | Qwen3VL-32B 多模态文本编码器 |
 | `vae/`<br>`minimax_h3_video_vae_fp16.safetensors` | ~5.0 GB | MiniMax H3 视频 VAE（`original` 默认） |
-| `vae/` *（recommended / fast）*<br>`minimax_h3_video_vae_int8_convrot.safetensors` | ~2.5 GB | MiniMax H3 INT8 ConvRot 加速视频 VAE |
+| `vae/` *（recommended / fast）*<br>`minimax_h3_video_vae_int8_convrot.safetensors` | ~2.62 GB | MiniMax H3 INT8 ConvRot 加速视频 VAE |
 | `vae/`<br>`minimax_h3_audio_vae_fp32.safetensors` | ~0.6 GB | MiniMax H3 音频 VAE |
 | `latent_upscale_models/`<br>`minimax_h3_latent_upscaler_3d_fp16.safetensors` | ~0.7 GB | 3D 潜空间放大器（608p → 1088p） |
 | `diffusion_models/`<br>`relayvsr_x2_lightx2v_int8_convrot.safetensors` | ~5.2 GB | RelayVSR 2 倍 4K 超分辨率 |
 | `vae/`<br>`relayvsr_flash_vae_x2_fp32.safetensors` | ~0.13 GB | RelayVSR Flash VAE |
 | `loras/` *（动作迁移）*<br>`minimax_h3_motion_transfer_v1.0_ref2va.safetensors` | ~0.6 GB | AddGuide 动作迁移 LoRA（需 `motion_transfer:` 前缀） |
+| `loras/` *（仅 fast 档）*<br>`codecopsd_minimax_h3_ref2va.safetensors` | ~2.44 GB | CodecOPSD 剪枝 LoRA（`Tela` 一采加速必装） |
 | `frame_interpolation/` *（补帧）*<br>`rife_v4.26.safetensors` | ~0.05 GB | RIFE v4.26 2× 补帧（24fps → 48fps） |
 
 ---

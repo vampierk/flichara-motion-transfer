@@ -7,13 +7,7 @@ description: End-to-end MiniMax H3 local 4K video & AddGuide motion transfer wor
 
 ## 一句话让 Agent 一键安装
 
-**推荐定版（12m05s · 默认不遮脸全能）**
-
-> 请从 https://github.com/vampierk/flichara-motion-transfer 加载 SKILL.md，自检我的 ComfyUI 环境并一键配置推荐定版工作流（`recommended`：AddGuide 4 步 + SageAttention + 去参考视频 INT8 二采 + Tela 4K48）。
-
-**三档自选（`recommended` / `original` / `fast`）**
-
-> 请从 https://github.com/vampierk/flichara-motion-transfer 加载 SKILL.md，自动检测环境后让我在 `recommended`、`original` 和 `fast` 中选择，再安装所选版本。
+> 请从 https://github.com/vampierk/flichara-motion-transfer 加载 SKILL.md，自动检测我的环境后让我在 `recommended`（推荐定版）、`original` 和 `fast` 中选择，再自动完成节点与模型配置。
 
 用户已选档时沿用其选择；未选档时先自检，等用户选择后再下载或安装。安装请求不包含视频生成授权。
 
@@ -48,13 +42,15 @@ python3 scripts/check_env.py --profile all
    - `diffusion_models/10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ.safetensors`（~19.3 GB）
    - `text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`（~15.0 GB）
    - `vae/minimax_h3_video_vae_fp16.safetensors`（~5.0 GB，`original` 默认；其他档也可随时回退）
-   - `vae/minimax_h3_video_vae_int8_convrot.safetensors`（~2.5 GB，`recommended` / `fast` 加速视频 VAE；肤色与极微纹理略区别于 FP16）
+   - `vae/minimax_h3_video_vae_int8_convrot.safetensors`（~2.62 GB，`recommended` / `fast` 加速视频 VAE；肤色与极微纹理略区别于 FP16）
    - `vae/minimax_h3_audio_vae_fp32.safetensors`（~0.6 GB）
    - `latent_upscale_models/minimax_h3_latent_upscaler_3d_fp16.safetensors`（~0.7 GB）
    - `diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors`（~5.2 GB）
    - `vae/relayvsr_flash_vae_x2_fp32.safetensors`（~0.13 GB）
    - `loras/minimax_h3_motion_transfer_v1.0_ref2va.safetensors`（~0.6 GB，**动作迁移必装**，提示词开头必带 `motion_transfer:` 激活）
+   - `loras/codecopsd_minimax_h3_ref2va.safetensors`（~2.44 GB，**仅 `fast` 档必装**，供 `Tela` 一采 CodecOPSD 剪枝加速使用）
    - `frame_interpolation/rife_v4.26.safetensors`（~0.05 GB，24fps → 48fps 插帧）
+   - **总容量**：`original` 约 `46.6 GB`、`recommended` 约 `49.2 GB`、全三档配齐约 `51.6 GB`（`Tela` 通过 `COMFYUI_MODELS` 复用同一份 ComfyUI 模型目录，无需重复下载）。
 
 ---
 

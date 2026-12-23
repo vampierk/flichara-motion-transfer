@@ -85,16 +85,8 @@ No 16 GB VRAM card? Don't want to download 46 GB of weights or debug ComfyUI nod
 <a id="quick-install"></a>
 ### Send one line to your agent
 
-**Recommended (12m05s · Unmasked All-Rounder)**
-
 ```text
-Load SKILL.md from https://github.com/vampierk/flichara-motion-transfer, inspect my ComfyUI environment, and install the recommended unmasked workflow (AddGuide 4-step + SageAttention + no-ref INT8 2nd pass + Tela 4K48).
-```
-
-**Choose recommended / original / fast**
-
-```text
-Load SKILL.md from https://github.com/vampierk/flichara-motion-transfer, inspect my environment, let me choose between recommended, original, and fast, then configure ComfyUI automatically.
+Load SKILL.md from https://github.com/vampierk/flichara-motion-transfer, inspect my environment, let me choose between recommended (default), original, and fast, then configure ComfyUI automatically.
 ```
 
 ---
@@ -268,18 +260,22 @@ Everything is plain Markdown, JSON, and standard-library Python — edit any lay
 | **Motion Transfer LoRA** | **`minimax_h3_motion_transfer_v1.0_ref2va.safetensors`** (~0.6 GB, `loras/`) | All (Motion) | Enables `AddGuide` pose/expression transfer; **prompt must begin with `motion_transfer:`** (`strength=1.0`) |
 | **Fast Video VAE** | **`minimax_h3_video_vae_int8_convrot.safetensors`** (~2.5 GB, `vae/`) | `recommended` / `fast` | Speeds up 1088p decode; skin tone/micro-texture differs slightly from `FP16 VAE` (fall back to `original` for zero diff) |
 
-### Required Models (~46 GB Base, Auto-Installed by `install_missing.py`)
+### Required Models (`original` ~46.6 GB / `recommended` ~49.2 GB / all 3 profiles ~51.6 GB)
+
+> `Tela` reuses the exact same ComfyUI `models/` directory via `COMFYUI_MODELS` — **no duplicate base weights required**.
+
 | Target Folder & Filename | Size | Role |
 | :--- | :---: | :--- |
 | `diffusion_models/`<br>`10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ.safetensors` | ~19.3 GB | Main H3 PRISM2 4/6-step video-audio model |
 | `text_encoders/`<br>`qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | ~15.0 GB | Qwen3VL-32B multimodal text encoder |
 | `vae/`<br>`minimax_h3_video_vae_fp16.safetensors` | ~5.0 GB | MiniMax H3 Video VAE (`original` default) |
-| `vae/` *(recommended / fast)*<br>`minimax_h3_video_vae_int8_convrot.safetensors` | ~2.5 GB | MiniMax H3 INT8 ConvRot fast video VAE |
+| `vae/` *(recommended / fast)*<br>`minimax_h3_video_vae_int8_convrot.safetensors` | ~2.62 GB | MiniMax H3 INT8 ConvRot fast video VAE |
 | `vae/`<br>`minimax_h3_audio_vae_fp32.safetensors` | ~0.6 GB | MiniMax H3 Audio VAE |
 | `latent_upscale_models/`<br>`minimax_h3_latent_upscaler_3d_fp16.safetensors` | ~0.7 GB | 3D Latent Upscaler (608p → 1088p) |
 | `diffusion_models/`<br>`relayvsr_x2_lightx2v_int8_convrot.safetensors` | ~5.2 GB | RelayVSR ×2 4K super-resolution |
 | `vae/`<br>`relayvsr_flash_vae_x2_fp32.safetensors` | ~0.13 GB | RelayVSR Flash VAE |
 | `loras/` *(Motion Transfer)*<br>`minimax_h3_motion_transfer_v1.0_ref2va.safetensors` | ~0.6 GB | AddGuide Motion Transfer LoRA (`motion_transfer:` prefix) |
+| `loras/` *(fast only)*<br>`codecopsd_minimax_h3_ref2va.safetensors` | ~2.44 GB | CodecOPSD pruning LoRA (required for Tela Pass 1 in `fast`) |
 | `frame_interpolation/` *(48fps)*<br>`rife_v4.26.safetensors` | ~0.05 GB | RIFE v4.26 2× frame interpolation (24 → 48 fps) |
 
 ---
