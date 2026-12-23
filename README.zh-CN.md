@@ -55,13 +55,11 @@
 | **全链路角色一致性 + 五大资产库** | 打通「人像工坊 → 角色合成台 → 单图转三/四视图母版 → 控姿生图 → 动作迁移 / 多图参考视频」闭环（母版图也可直接下载喂给本地 H3 零串脸）；内置 **1,449 套男女装穿搭**、**779 组动作姿势（1,439 张单图，含素体与 Depth 深度图）**、**人像库**、**41 款发型**、**10 款妆容** |
 | **Remote MCP v3.0 & MCP Apps** | 通过标准 OAuth 远程 MCP 与内置 Skill，两行指令接入 **Codex、Claude Code、Cursor、Antigravity、OpenClaw、Hermes、WorkBuddy**；内置 **12 个远程工具**、预签名直传与交互式媒体预览/动作迁移窗口（注：免费生图/视频仅限网页端，MCP 为付费通道且失败全额退分） |
 
-### 核心界面与价格实拍
+### 核心界面实拍
 
 | 视频生成工作台（35 款模型 · 8 大视频厂商） | 云端 1:1 角色动作迁移 |
 | :---: | :---: |
 | ![Flichara 视频生成工作台与 8 大厂商模型列表](docs/images/flichara/02-video-studio-models.png) | ![Flichara 云端角色动作迁移工作台](docs/images/flichara/04-motion-transfer.png) |
-
-![Flichara 定价方案与 H3 双无限权益对比](docs/images/flichara/10-pricing.png)
 
 <details>
 <summary><b>点击展开更多工作台、五大资产库与 MCP 插件生态实拍图（6 张）</b></summary>

@@ -55,13 +55,11 @@ No 16 GB VRAM card? Don't want to download 46 GB of weights or debug ComfyUI nod
 | **Consistent Character Pipeline + 5 Asset Libraries** | Full loop from Portrait Studio → Character Studio → Single-Image to Turnaround Sheet (download straight into local H3 for zero face drift) → Pose Studio → Motion Transfer / Multi-Ref Video; includes **1,449 outfits**, **779 pose groups (1,439 images, mannequin & Depth maps)**, **portrait library**, **41 hairstyles**, and **10 makeup styles** |
 | **Remote MCP v3.0 & MCP Apps** | Connect **Codex, Claude Code, Cursor, Antigravity, OpenClaw, Hermes, and WorkBuddy** in two lines via standard OAuth Remote MCP + built-in Skill; ships **12 remote tools**, presigned direct uploads, and interactive media/motion-transfer windows *(free tiers are web-only; MCP uses paid channels with automatic failure refunds)* |
 
-### Workspace & Pricing Snapshots
+### Workspace Snapshots
 
 | Video Studio (35 Models · 8 Video Vendors) | 1:1 Cloud Motion Transfer |
 | :---: | :---: |
 | ![Flichara Video Studio and 8 Vendor Model List](docs/images/flichara/02-video-studio-models.png) | ![Flichara Cloud Motion Transfer Studio](docs/images/flichara/04-motion-transfer.png) |
-
-![Flichara Pricing and Unlimited H3 Tiers](docs/images/flichara/10-pricing.png)
 
 <details>
 <summary><b>Click to expand more studio, asset library & MCP screenshots (6 images)</b></summary>
