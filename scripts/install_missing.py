@@ -120,8 +120,8 @@ def main():
     ap.add_argument("--hf-mirror", action="store_true", help="Use https://hf-mirror.com (recommended in mainland China)")
     ap.add_argument("--nodes-only", action="store_true", help="Only install custom nodes")
     ap.add_argument("--models-only", action="store_true", help="Only download models")
-    ap.add_argument("--profile", "--edition", choices=("original", "fast"), default="original",
-                    help="original (default): ComfyUI FP16. fast: G5-v3 hybrid with external Tela stages.")
+    ap.add_argument("--profile", "--edition", choices=("recommended", "original", "fast"), default="recommended",
+                    help="recommended (default): 12m05s unmasked AddGuide + SageAttention + INT8 2nd pass + Tela 4K48. original: pure ComfyUI FP16. fast: 8m43s Tela Spark + CodecOPSD.")
     args = ap.parse_args()
 
     comfy_dir = pathlib.Path(args.comfy_dir).expanduser().resolve()
@@ -129,18 +129,23 @@ def main():
         sys.exit(f"ERROR: ComfyUI directory not found: {comfy_dir}")
 
     print(f"Profile: {args.profile}")
-    if args.profile == "fast":
+    if args.profile in ("recommended", "fast"):
         from check_env import FAST_VAE, fast_tools
-        for tool, path in fast_tools().items():
-            print(f"{tool}: {path or 'MISSING'}")
-        print("Install a CodecOPSD-enabled Tela build on the render host. Set TELA_BIN to its executable "
-              "and CODECOPSD_PATH to the installed CodecOPSD module. Disable Spark.")
+        tools = fast_tools()
+        print(f"Tela: {tools['Tela'] or 'MISSING'}")
+        if args.profile == "recommended":
+            print("Install Tela on the render host for native RelayVSR x2 4K48 upscale and set TELA_BIN "
+                  "to its executable (or add it to PATH). CodecOPSD is NOT required for recommended.")
+        else:
+            print(f"CodecOPSD: {tools['CodecOPSD'] or 'MISSING'}")
+            print("Install a CodecOPSD-enabled Tela build on the render host. Set TELA_BIN to its executable "
+                  "and CODECOPSD_PATH to the installed CodecOPSD module (Spark + CodecOPSD).")
         if not args.nodes_only:
             vae = comfy_dir / "models" / "vae" / FAST_VAE
             if not vae.is_file() or vae.stat().st_size <= 1_000_000:
                 print(f"[manual] Place the H3 INT8 ConvRot VAE at {vae}")
     if not args.models_only:
-        print("Check ComfyUI Core frame interpolation and H3 nodes. Original AddGuide requires "
+        print("Check ComfyUI Core frame interpolation (RIFE v4.26) and H3 nodes. AddGuide 4-step requires "
               "MiniMaxH3MemoryEfficientSageAttentionPatch (3140) and compatible SageAttention.")
     free_gb = shutil.disk_usage(comfy_dir).free / (1024 ** 3)
     if not args.nodes_only and free_gb < 52:

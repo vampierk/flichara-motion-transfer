@@ -100,17 +100,17 @@ def find_local_ckpt(comfy_dir, prefix):
 
 def main():
     ap = argparse.ArgumentParser(description="Run Flichara MiniMax H3 4K / Motion Transfer pipeline")
-    ap.add_argument("--profile", "--edition", choices=("original", "fast"), default="original",
-                    help="original (default): ComfyUI FP16. fast: G5-v3 hybrid with external Tela stages.")
+    ap.add_argument("--profile", "--edition", choices=("recommended", "original", "fast"), default="recommended",
+                    help="recommended (default): 12m05s unmasked AddGuide + SageAttention + no-ref INT8 2nd pass + Tela 4K48. original: pure ComfyUI FP16. fast: 8m43s Tela Spark + CodecOPSD.")
     ap.add_argument("--mode", choices=["ref2va", "motion"], default="ref2va")
     ap.add_argument("--stage", choices=["first", "hd4k", "all"], default="first")
-    ap.add_argument("--aspect", choices=["16:9", "9:16"], default="16:9")
-    ap.add_argument("--frames", type=int, default=175, help="Must follow 17n+5 (e.g. 124, 175, 243)")
+    ap.add_argument("--aspect", choices=["16:9", "9:16", "4:3"], default="16:9")
+    ap.add_argument("--frames", type=int, default=175, help="Must follow 17n+5 (e.g. 124, 175, 243, 362)")
     ap.add_argument("--seed", type=int, default=20261210)
-    ap.add_argument("--char", help="Character 4-view image path")
-    ap.add_argument("--scene", help="Empty scene image path")
-    ap.add_argument("--face", default="", help="Legacy argument, ignored. Use the four-view sheet only.")
-    ap.add_argument("--motion-video", default="", help="Masked 24fps motion guide video (for --mode motion)")
+    ap.add_argument("--char", help="Character 3/4-view image path (<Picture 1>)")
+    ap.add_argument("--scene", default="", help="Optional empty scene image path (<Picture 2>; omit in motion mode to preserve original background & lighting)")
+    ap.add_argument("--face", default="", help="Legacy argument, ignored. Use the character 3/4-view sheet only.")
+    ap.add_argument("--motion-video", default="", help="24fps motion guide video (unmasked by default for --mode motion; soft-masked circle only as fallback)")
     ap.add_argument("--prompt-file", help="Path to prompt text file")
     ap.add_argument("--out", help="Output directory")
     ap.add_argument("--comfy-url", default="http://127.0.0.1:8188")
@@ -118,23 +118,28 @@ def main():
     ap.add_argument("--run-tag", default="flichara_h3")
     args = ap.parse_args()
 
+    recommended = args.profile == "recommended"
     fast = args.profile == "fast"
+    hybrid_tela = recommended or fast
     if fast and args.stage != "hd4k":
-        print("""G5-v3 | external Tela stages require your build's CLI or UI
-1. Tela AddGuide: Spark OFF, dense attention + CodecOPSD, masked 24fps guide,
-   four-view + scene. Review and export a T8-compatible <tag>_first*.h3latent.safetensors
+        print("""fast (8m43s Tela Spark + CodecOPSD) | external Tela stages require your build's CLI or UI
+1. Tela AddGuide/Ref2VA: Spark ON + CodecOPSD pruning, unmasked 24fps guide (soft-masked circle only if swapping scenes still bleeds),
+   character 3/4-view (optional scene plate). Review and export a T8-compatible <tag>_first*.h3latent.safetensors
    into ComfyUI/output/MiniMaxH3/latent_checkpoints.
-2. ComfyUI 3D -> 03a_hd_second_pass_save_fast.json (no video, full_clip_safe)
-   -> INT8 ConvRot decode -> RIFE 48fps:
-python3 scripts/run_pipeline.py --profile fast --mode motion --stage hd4k --comfy-dir COMFY --run-tag TAG --char four.png --scene scene.png --prompt-file second.txt --out OUT
-3. Tela native RelayVSR x2 detail=0.1: OUT/03_rife48.mp4 -> tela4k.mp4 (48fps).
+2. ComfyUI 3D -> 03a_hd_second_pass_save_fast.json (no <Video 1>, full_clip_safe, INT8 ConvRot VAE)
+   -> decode -> RIFE v4.26 48fps:
+python3 scripts/run_pipeline.py --profile fast --mode motion --stage hd4k --comfy-dir COMFY --run-tag TAG --char four.png --prompt-file second.txt --out OUT
+3. Close ComfyUI, then run Tela native RelayVSR x2 detail=0.1:
+tela render -i OUT/03_rife48.mp4 --upscaler "relayvsr_x2_lightx2v_int8_convrot.safetensors:x2:detail=0.1" -o OUT/tela4k.mp4
 4. Lossless sRGB tagging (H.264) and audio remux:
-ffmpeg -i tela4k.mp4 -i OUT/03_rife48.mp4 -map 0:v -map "1:a?" -c copy -bsf:v h264_metadata=transfer_characteristics=13 -color_trc iec61966-2-1 final.mp4
+ffmpeg -i OUT/tela4k.mp4 -i OUT/03_rife48.mp4 -map 0:v -map "1:a?" -c copy -bsf:v h264_metadata=transfer_characteristics=13 -color_trc iec61966-2-1 OUT/final_4K48.mp4
 Plan only. No jobs submitted.""")
         return
-    for key in ("char", "scene", "prompt_file", "out"):
+    for key in ("char", "prompt_file", "out"):
         if not getattr(args, key):
             ap.error("--" + key.replace("_", "-") + " is required")
+    if args.mode == "ref2va" and not args.scene:
+        ap.error("--mode ref2va requires --scene")
     if args.stage != "first" and not args.comfy_dir:
         ap.error("--comfy-dir is required for checkpoint lookup")
     if args.mode == "motion" and args.stage != "hd4k" and not args.motion_video:
@@ -144,16 +149,20 @@ Plan only. No jobs submitted.""")
     out.mkdir(parents=True, exist_ok=True)
     prompt_text = pathlib.Path(args.prompt_file).read_text(encoding="utf-8").strip()
 
-    w1, h1 = (1088, 608) if args.aspect == "16:9" else (608, 1088)
-    w2, h2 = (1920, 1088) if args.aspect == "16:9" else (1088, 1920)
+    dims = {
+        "16:9": ((1088, 608), (1920, 1088)),
+        "9:16": ((608, 1088), (1088, 1920)),
+        "4:3": ((896, 672), (1664, 1248)),
+    }
+    (w1, h1), (w2, h2) = dims[args.aspect]
 
     obj_info = api(args.comfy_url, "/object_info")
     if args.mode == "motion" and args.stage != "hd4k" and "MiniMaxH3MemoryEfficientSageAttentionPatch" not in obj_info:
         ap.error("Install MiniMaxH3MemoryEfficientSageAttentionPatch (3140) before AddGuide")
     char_up = upload_file(args.comfy_url, args.char)
-    scene_up = upload_file(args.comfy_url, args.scene)
+    scene_up = upload_file(args.comfy_url, args.scene) if args.scene else None
 
-    state_file = out / ("pipeline_state_fast.json" if fast else "pipeline_state.json")
+    state_file = out / (f"pipeline_state_{args.profile}.json" if hybrid_tela else "pipeline_state.json")
     state = json.loads(state_file.read_text()) if state_file.exists() else {}
 
     # Stage 1: First Pass
@@ -180,10 +189,14 @@ Plan only. No jobs submitted.""")
             del g5["5102"], g5["5301"]["inputs"]["ref_images.ref_image_2"]
             g5["3124"]["inputs"]["sigmas"] = "1.0, 0.923077, 0.8, 0.571429, 0.0"
             g5["5100"]["inputs"]["image"] = char_up
-            g5["5101"]["inputs"]["image"] = scene_up
+            if scene_up:
+                g5["5101"]["inputs"]["image"] = scene_up
+            else:
+                g5.pop("5101", None)
+                g5["5301"]["inputs"].pop("ref_images.ref_image_1", None)
             g5["5200"]["inputs"]["file"] = vid_up
-            g5["5301"]["inputs"]["width"] = 864 if args.aspect == "16:9" else 480
-            g5["5301"]["inputs"]["height"] = 480 if args.aspect == "16:9" else 864
+            g5["5301"]["inputs"]["width"] = w1
+            g5["5301"]["inputs"]["height"] = h1
             g5["5301"]["inputs"]["length"] = args.frames
             g5["5301"]["inputs"]["prompt"] = prompt_text
             g5["3129"]["inputs"]["noise_seed"] = args.seed
@@ -223,7 +236,7 @@ Plan only. No jobs submitted.""")
         state["ckpt2"] = {"name": c2_name, "sha256": c2_sha}
 
         # Stage 3A: Chunked HD Second Pass (Save Latent Only)
-        workflow = "03a_hd_second_pass_save_fast.json" if fast else "03a_hd_second_pass_save.json"
+        workflow = "03a_hd_second_pass_save_fast.json" if hybrid_tela else "03a_hd_second_pass_save.json"
         g3a = json.loads((WF_DIR / workflow).read_text(encoding="utf-8"))
         g3a["3800"]["inputs"]["temporal_strategy"] = "full_clip_safe"
         if "SolAttnPatch" not in obj_info and "3600" in g3a:
@@ -232,7 +245,11 @@ Plan only. No jobs submitted.""")
         g3a["3200"]["inputs"]["checkpoint_path"] = c2_name
         g3a["3200"]["inputs"]["expected_file_sha256"] = c2_sha
         g3a["7100"]["inputs"]["image"] = char_up
-        g3a["7101"]["inputs"]["image"] = scene_up
+        if scene_up:
+            g3a["7101"]["inputs"]["image"] = scene_up
+        else:
+            g3a.pop("7101", None)
+            g3a["3231"]["inputs"].pop("ref_images.ref_image_1", None)
         g3a["3231"]["inputs"]["width"] = w2
         g3a["3231"]["inputs"]["height"] = h2
         g3a["3231"]["inputs"]["length"] = args.frames
@@ -257,7 +274,7 @@ Plan only. No jobs submitted.""")
         # Stage 3B: Standalone Decode
         v3 = out / f"03_second_{w2}x{h2}.mp4"
         g3b = json.loads((WF_DIR / "03b_hd_second_pass_decode.json").read_text())
-        if fast:
+        if hybrid_tela:
             for node in g3b.values():
                 if node["inputs"].get("vae_name") == "minimax_h3_video_vae_fp16.safetensors":
                     node["inputs"]["vae_name"] = g3a["3119"]["inputs"]["vae_name"]
@@ -276,12 +293,15 @@ Plan only. No jobs submitted.""")
         g4["12"] = {"class_type": "FrameInterpolate",
                     "inputs": {"interp_model": ["11", 0], "images": ["2", 0], "multiplier": 2}}
         g4["9"]["inputs"].update(fps=48.0, audio=["2", 1])
-        if fast:
+        if hybrid_tela:
             g4["9"]["inputs"]["images"] = ["12", 0]
             g4["10"]["inputs"]["filename_prefix"] = f"video/{args.run_tag}_rife48"
             rife = {k: g4[k] for k in ("1", "2", "11", "12", "9", "10")}
-            submit_wait(args.comfy_url, rife, "03_rife48", out / "03_rife48.mp4")
-            print("Continue in Tela with RelayVSR x2, detail=0.1, then remux sRGB.")
+            rife_out = out / "03_rife48.mp4"
+            submit_wait(args.comfy_url, rife, "03_rife48", rife_out)
+            print(f"\n[{args.profile}] Close ComfyUI, then run Tela native RelayVSR x2 (detail=0.1) and sRGB remux:")
+            print(f'tela render -i "{rife_out}" --upscaler "relayvsr_x2_lightx2v_int8_convrot.safetensors:x2:detail=0.1" -o "{out / "tela4k.mp4"}"')
+            print(f'ffmpeg -i "{out / "tela4k.mp4"}" -i "{rife_out}" -map 0:v -map "1:a?" -c copy -bsf:v h264_metadata=transfer_characteristics=13 -color_trc iec61966-2-1 "{out / "final_4K48.mp4"}"')
             return
         for key in ("4", "8"):
             g4[key]["inputs"]["images"] = ["12", 0]

@@ -163,15 +163,16 @@ Every stage has a strict responsibility, and **Stage 1 always pauses at a human 
 
 ---
 
-## AddGuide Motion Transfer (Swap Character & Swap Scene)
+## AddGuide Motion Transfer (Unmasked Default · Optional Scene Swap)
 
-Beyond pure reference generation (Ref2VA), this skill ships our production **AddGuide Motion Transfer** pipeline (`workflows/05_addguide_motion_transfer.json`) to transfer exact choreography, finger gestures, wrist angles, and camera framing from any source video onto **your own character** inside a **brand-new scene**:
+Beyond pure reference generation (Ref2VA), this skill ships our production-tested **AddGuide Motion Transfer** pipeline (`workflows/05_addguide_motion_transfer.json`) to transfer exact choreography, eye micro-expressions, hand gestures, and camera framing onto your own character:
 
-- **`MiniMaxH3ReferenceToVideo` · 2 × 🖼**
-  1. `<Picture 1>` **Character Four-View Sheet** — locks outfit texture, body proportions, and back/side consistency.
-  2. `<Picture 2>` **Empty Target Scene** — supplies the new environment and ambient lighting, cleanly eliminating cluttered original backgrounds.
-- **Head-Masked Motion Guide (`MiniMaxH3AddGuide`)**: Injects the `24 fps` (`17n+5` frame-aligned) source video at frame 0 with head masking so original facial features never bleed through while hands, shoulders, and motion rhythm stay tightly locked, powered by `minimax_h3_motion_transfer_v1.0_ref2va.safetensors` + `10Eros PRISM2` · LCM ×4 + SageAttention
-- **Direct 4K48 Upgrade**: Once Stage 1 motion passes review, reuse its saved latent checkpoint via `--stage hd4k` to run the exact same **3D Latent 1088p → 16GB Chunked Second Pass → RIFE 4.26 + RelayVSR 4K48** pipeline.
+- **`MiniMaxH3ReferenceToVideo` (1 required + 1 optional)**
+  1. `<Picture 1>` **Character 3/4-View Sheet (required)**: locks face, hairstyle, jewelry, body proportions, and outfit consistency (never feed a separately cropped `face.png`).
+  2. `<Picture 2>` **Empty Target Scene (optional)**: **omit it to preserve the source video's original lighting and color temperature**; passing a new plate shifts lighting toward the new background.
+- **Unmasked Motion Guide (`MiniMaxH3AddGuide`)**: Injects the unmasked `24 fps` source video (`17n+5` frames) at frame 0 with `minimax_h3_motion_transfer_v1.0_ref2va.safetensors` (requires `motion_transfer:` prefix + explicit **`Subject:`** description) + `10Eros PRISM2` · **`lcm` 4 steps** + `MiniMaxH3MemoryEfficientSageAttentionPatch` (`SageAttention`), then **drops `<Video 1>` in pass 2** to keep 1:1 micro-expressions while locking the new identity. *(Fall back to a **compact Gaussian-feathered circle head mask** `r ≈ 0.52 × max(bw, bh)`, `sigma ≈ 18` only if large scene swaps or extreme profiles still bleed.)*
+- **Audio Lip-Sync**: Keep source audio attached in pass 1 for tight lip-sync; detach only when changing dialogue, keeping lips closed, or avoiding singing mouth motion (remux original audio losslessly via `ffmpeg` at the end).
+- **Direct 4K48 Upgrade**: After Stage 1 review, run `--stage hd4k` to execute **3D Latent Upscale → no-`<Video 1>` INT8 2nd Pass → `RIFE v4.26` 48fps → `Tela` native `RelayVSR ×2` → `0.1s` lossless sRGB remux**.
 
 ### Full-Width 16:9 Showcase: Reference Inputs · Original Video · Flichara 4K48 Output
 
@@ -230,8 +231,8 @@ Everything is plain Markdown, JSON, and standard-library Python — edit any lay
 | **Model & Node Manifest** | `scripts/check_env.py`<br>`scripts/install_missing.py` | Swap base checkpoints, add custom LoRAs (e.g., 20-step V2 hybrid for heavy combat/water), or pin specific Hugging Face repos |
 | **Agent Behavior** | `SKILL.md` | Review gates, automatic asset prep instructions, Flichara MCP integration steps |
 
-### Four Common Customizations
-1. **Switch to 9:16 Vertical Short Drama**: Pass `--aspect 9:16` to `scripts/run_pipeline.py` — automatically switches Stage 1 to `608×1088`, Stage 2/3 to `1088×1920`, and Stage 4 to `2176×3840`.
+### Three Common Customizations
+1. **Switch Aspect Ratio (9:16 Vertical / 4:3 Landscape)**: Pass `--aspect 9:16` (`608×1088 → 1088×1920 → 2176×3840`) or `--aspect 4:3` (`896×672 → 1664×1248 → 3328×2496`) to `scripts/run_pipeline.py`.
 2. **Heavy Action / Combat / Rain Shots**: Swap the Stage 1 model in `workflows/01_ref2va_first_pass.json` to Singularity V2 Hybrid + Turbo 20 steps for crisp water droplets and fast martial arts motion.
 3. **Add Hard-Cut-Safe RIFE 48fps**: Before Stage 4 RelayVSR, run `RIFE 4.26` 2× interpolation per shot (split at hard-cut frame numbers) so cut boundaries never produce ghosted blended frames.
 
@@ -255,17 +256,31 @@ Everything is plain Markdown, JSON, and standard-library Python — edit any lay
 | **16 GB VRAM** (`4070 Ti Super / 5070 Ti`) | **16G-Safe Profile (Default)** | Full 4 stages via `SolAttn int8` + `LowVRAMAttention(8)` + `full_clip_safe` temporal chunking + split save/decode |
 | **< 16 GB VRAM** (`8G / 12G`) | Preview / Cloud Hybrid | Stage 1 preview locally; point `--comfy-url` to a cloud/Colab GPU for 1088p/4K |
 
-### Required Models (~46 GB Total, Auto-Installed by `install_missing.py`)
+### Engines, Custom Nodes & LoRA Matrix (By Profile)
+
+| Type | Name / Node / Env Var | Profiles | Role & Notes |
+| :--- | :--- | :---: | :--- |
+| **External Engine** | **`Tela`** (`TELA_BIN` or `PATH`) | `recommended` / `fast` | Pure C++ MiniMax H3 inference & native `RelayVSR ×2` 4K48 upscaler. `recommended` uses Tela for final 4K48 only; `fast` uses it for Pass 1 and 4K48 (close ComfyUI first to free VRAM) |
+| **External Pruning Module** | **`CodecOPSD`** (`CODECOPSD_PATH`) | **`fast`** only | Prunes redundant reference video tokens inside Tela Pass 1 (with `Spark` sparse attention, drops Pass 1 to ~`2m13s`); **NOT required** for `recommended` or `original` |
+| **Custom Node Pack** | **`comfyui-minimax-h3-audio-T8`**<br>`MiniMaxH3AudioConditioningT8`, `MiniMaxH3AddGuide`, `MiniMaxH3MemoryEfficientSageAttentionPatch`, `NativeLatentCheckpoint`, `LearnedLatentUpscale`, `ChunkedTwoPassUpscale` | All | Core H3 A/V conditioning, latent checkpoints, 3D latent upscale, 16G chunked 2nd pass, motion guide, and SageAttention patch (requires compatible `sageattention` Python package) |
+| **Custom Node Pack** | **`ComfyUI-SolAttn_triton`** (`SolAttnPatch`) | All | 16G-safe sparse quantized attention patch used alongside `LowVRAMAttention(8)` and `ChunkFeedForward(8)` |
+| **ComfyUI Core Nodes** | **`FrameInterpolationModelLoader` + `FrameInterpolate`** / **`RelayVSRConditioning` + `VSRDecode`** | All | Built into latest ComfyUI Core: `RIFE v4.26` 24→48fps interpolation and native `RelayVSR ×2` upscale |
+| **Motion Transfer LoRA** | **`minimax_h3_motion_transfer_v1.0_ref2va.safetensors`** (~0.6 GB, `loras/`) | All (Motion) | Enables `AddGuide` pose/expression transfer; **prompt must begin with `motion_transfer:`** (`strength=1.0`) |
+| **Fast Video VAE** | **`minimax_h3_video_vae_int8_convrot.safetensors`** (~2.5 GB, `vae/`) | `recommended` / `fast` | Speeds up 1088p decode; skin tone/micro-texture differs slightly from `FP16 VAE` (fall back to `original` for zero diff) |
+
+### Required Models (~46 GB Base, Auto-Installed by `install_missing.py`)
 | Target Folder & Filename | Size | Role |
 | :--- | :---: | :--- |
-| `diffusion_models/`<br>`10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ.safetensors` | ~19.3 GB | Main H3 PRISM2 6-step video-audio model |
+| `diffusion_models/`<br>`10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ.safetensors` | ~19.3 GB | Main H3 PRISM2 4/6-step video-audio model |
 | `text_encoders/`<br>`qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | ~15.0 GB | Qwen3VL-32B multimodal text encoder |
-| `vae/`<br>`minimax_h3_video_vae_fp16.safetensors` | ~5.0 GB | MiniMax H3 Video VAE |
+| `vae/`<br>`minimax_h3_video_vae_fp16.safetensors` | ~5.0 GB | MiniMax H3 Video VAE (`original` default) |
+| `vae/` *(recommended / fast)*<br>`minimax_h3_video_vae_int8_convrot.safetensors` | ~2.5 GB | MiniMax H3 INT8 ConvRot fast video VAE |
 | `vae/`<br>`minimax_h3_audio_vae_fp32.safetensors` | ~0.6 GB | MiniMax H3 Audio VAE |
 | `latent_upscale_models/`<br>`minimax_h3_latent_upscaler_3d_fp16.safetensors` | ~0.7 GB | 3D Latent Upscaler (608p → 1088p) |
 | `diffusion_models/`<br>`relayvsr_x2_lightx2v_int8_convrot.safetensors` | ~5.2 GB | RelayVSR ×2 4K super-resolution |
 | `vae/`<br>`relayvsr_flash_vae_x2_fp32.safetensors` | ~0.13 GB | RelayVSR Flash VAE |
-| `loras/` *(Motion Transfer)*<br>`minimax_h3_motion_transfer_v1.0_ref2va.safetensors` | ~0.6 GB | AddGuide Motion Transfer LoRA |
+| `loras/` *(Motion Transfer)*<br>`minimax_h3_motion_transfer_v1.0_ref2va.safetensors` | ~0.6 GB | AddGuide Motion Transfer LoRA (`motion_transfer:` prefix) |
+| `frame_interpolation/` *(48fps)*<br>`rife_v4.26.safetensors` | ~0.05 GB | RIFE v4.26 2× frame interpolation (24 → 48 fps) |
 
 ---
 
@@ -287,7 +302,7 @@ flichara-motion-transfer/
 │   ├── 02_latent_upscale_3d.json           # Stage 2: 3D Latent Upscaler (1088p)
 │   ├── 03a_hd_second_pass_save.json        # Stage 3A: Chunked HD 2nd pass (save latent only)
 │   ├── 03b_hd_second_pass_decode.json      # Stage 3B: Standalone low-RAM 1088p VAE decode
-│   ├── 03a_hd_second_pass_save_fast.json   # G5-v3
+│   ├── 03a_hd_second_pass_save_fast.json   # Stage 3A (recommended & fast): no-<Video 1> INT8 ConvRot 2nd pass
 │   ├── 04_relayvsr_4k.json                 # Stage 4: RelayVSR x2 4K upscale (detail=0.1)
 │   └── 05_addguide_motion_transfer.json    # AddGuide swap-character & swap-scene motion transfer
 ├── templates/

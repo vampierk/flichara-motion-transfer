@@ -163,15 +163,16 @@ python3 scripts/check_env.py --comfy-url http://127.0.0.1:8188
 
 ---
 
-## AddGuide 动作迁移（换人换景）
+## AddGuide 动作迁移（默认不遮脸 · 可选换景）
 
-除了纯参考生成（Ref2VA），本技能还提供用于实际制作的 **AddGuide 动作迁移**流程（`workflows/05_addguide_motion_transfer.json`），可将任意源视频的动作编排、手指动作、手腕角度和取景准确迁移到**全新场景**中的**自有角色**：
+除了纯参考生成（Ref2VA），本技能还提供经过实测验证的 **AddGuide 动作迁移**流程（`workflows/05_addguide_motion_transfer.json`），可将任意源视频的动作编排、眼神微表情、手势和运镜迁移到自有角色：
 
-- **`MiniMaxH3ReferenceToVideo` · 2 × 🖼**
-  1. `<Picture 1>` **角色四视图**：锁定服装纹理、身体比例和侧面、背面的一致性。
-  2. `<Picture 2>` **目标场景空镜**：提供新环境及环境光，干净地替换原本杂乱的背景。
-- **头部遮罩动作引导（`MiniMaxH3AddGuide`）**：从第 0 帧接入带头部遮罩的 `24 fps` 源视频（帧数对齐到 `17n+5`），隔离原人物五官，同时保留手部和肩部动作及节奏。使用 `minimax_h3_motion_transfer_v1.0_ref2va.safetensors` + `10Eros PRISM2` · LCM ×4 + SageAttention
-- **直接升级到 4K48**：阶段 1 动作通过审片后，使用 `--stage hd4k` 复用已保存的潜变量检查点，继续执行同一套 **3D 潜空间放大至 1088p → 16 GB 显存分块二次处理 → RIFE 4.26 + RelayVSR 4K48** 流程。
+- **`MiniMaxH3ReferenceToVideo`（1 张必填 + 1 张可选）**
+  1. `<Picture 1>` **角色三/四视图（必填）**：锁死五官、发型、饰品、身形与服装一致性（切勿单独裁切接入 `face.png`）。
+  2. `<Picture 2>` **目标场景空镜（可选）**：**想保留原视频场景与光影时不要传**；上传新空镜图时，人物光影会跟着新背景走。
+- **默认不遮脸引导（`MiniMaxH3AddGuide`）**：从第 0 帧接入 `24 fps` 原视频（帧数对齐 `17n+5`），配合 `minimax_h3_motion_transfer_v1.0_ref2va.safetensors`（提示词开头必带 `motion_transfer:` + 完整 **`Subject:`** 描述）+ `10Eros PRISM2` · **`lcm` 4 步** + `MiniMaxH3MemoryEfficientSageAttentionPatch`（`SageAttention`），在二采阶段**彻底去掉 `<Video 1>`**，实现不遮脸也能 1:1 复刻微表情且稳锁新脸。*（仅在大跨度换全新场景或极端大侧脸仍串脸时，回退为**紧凑高斯羽化软边圆遮头** `r ≈ 0.52 × max(bw, bh)`、`sigma ≈ 18`。）*
+- **音频锁口型**：需要口型与原片严丝合缝时一采带入原视频音频；只想改台词、静音闭唇或避免 BGM 人声乱动嘴时关闭音频参考，成片用 `ffmpeg` 无损回封原音轨。
+- **直接升级到 4K48**：一采审片通过后，执行 `--stage hd4k` 复用潜变量检查点，继续走 **3D 潜空间放大 → 去 `<Video 1>` INT8 二采 → `RIFE v4.26` 48fps → `Tela` 原生 `RelayVSR ×2` → `0.1s` 无损 sRGB 封装**。
 
 ### 全宽 16:9 演示：输入参考 · 原视频 · Flichara 4K48 输出
 
@@ -230,8 +231,8 @@ Static close-up portrait at 29° angle. Only one person is in frame: <Subject 1>
 | **模型与节点清单** | `scripts/check_env.py`<br>`scripts/install_missing.py` | 更换基础检查点、添加自定义 LoRA（例如适合激烈打斗或大量水体的 20 步 V2 Hybrid），或锁定指定的 Hugging Face 仓库 |
 | **智能体行为** | `SKILL.md` | 人工审核环节、自动准备资产的指令、Flichara MCP 接入步骤 |
 
-### 四种常见改法
-1. **切换为 9:16 竖屏短剧**：给 `scripts/run_pipeline.py` 传入 `--aspect 9:16`，阶段 1 自动切换为 `608×1088`，阶段 2/3 为 `1088×1920`，阶段 4 为 `2176×3840`。
+### 三种常见改法
+1. **切换画幅（9:16 竖屏 / 4:3 横屏）**：给 `scripts/run_pipeline.py` 传入 `--aspect 9:16`（`608×1088 → 1088×1920 → 2176×3840`）或 `--aspect 4:3`（`896×672 → 1664×1248 → 3328×2496`）。
 2. **激烈动作、打斗或雨景**：把 `workflows/01_ref2va_first_pass.json` 中的阶段 1 模型换成 Singularity V2 Hybrid + Turbo 20 步，让水滴和快速武打动作更清晰。
 3. **用 RIFE 补帧至 48 fps，避免硬切重影**：在阶段 4 的 RelayVSR 处理前，按硬切帧号拆分镜头，逐镜使用 `RIFE 4.26` 进行 2 倍补帧，避免切点产生混合重影帧。
 
@@ -255,17 +256,31 @@ Static close-up portrait at 29° angle. Only one person is in frame: <Subject 1>
 | **16 GB 显存**（`4070 Ti Super / 5070 Ti`） | **16 GB 显存适配配置（默认）** | 通过 `SolAttn int8` + `LowVRAMAttention(8)` + `full_clip_safe` 时间分块及保存、解码分离运行全部 4 个阶段 |
 | **低于 16 GB 显存**（`8G / 12G`） | 本地预览与云端混合 | 本地生成阶段 1 预览，用 `--comfy-url` 连接云端或 Colab GPU 处理 1088p/4K |
 
-### 所需模型（合计约 46 GB，由 `install_missing.py` 自动安装）
+### 新增引擎、自定义节点与 LoRA 清单（三档依赖对照）
+
+| 组件类型 | 名称 / 节点 / 环境变量 | 适用档位 | 核心作用与说明 |
+| :--- | :--- | :---: | :--- |
+| **外部推理与超分引擎** | **`Tela`**（设 `TELA_BIN` 或加入 `PATH`） | `recommended` / `fast` | 纯 C++ MiniMax H3 推理与原生 `RelayVSR ×2` 4K48 超分引擎。`recommended` 仅用它做最后的 4K48 超分；`fast` 同时用它做一采与超分（运行前请先关闭 ComfyUI 释放显存） |
+| **外部剪枝加速模块** | **`CodecOPSD`**（设 `CODECOPSD_PATH`） | 仅 **`fast`** | 在 `Tela` 一采中剪枝冗余参考视频 token（配合 `Spark` 稀疏注意力将 9.42s 一采压至约 `2m13s`）；`recommended` 与 `original` **不需要** |
+| **自定义节点包** | **`comfyui-minimax-h3-audio-T8`**<br>含 `MiniMaxH3AudioConditioningT8` / `MiniMaxH3AddGuide` / `MiniMaxH3MemoryEfficientSageAttentionPatch` / `NativeLatentCheckpoint` / `LearnedLatentUpscale` / `ChunkedTwoPassUpscale` | 全档位 | 提供 H3 音视频条件、原生潜变量断点保存/加载、3D 潜空间放大、16G 安全分块二采、动作引导与 SageAttention 加速补丁（需 Python 安装兼容的 `sageattention`） |
+| **自定义节点包** | **`ComfyUI-SolAttn_triton`**（`SolAttnPatch`） | 全档位 | 16G 显存稀疏量化注意力补丁，配合 `LowVRAMAttention(8)` 与 `ChunkFeedForward(8)` 防止 1088p 二采爆显存 |
+| **ComfyUI 内核节点** | **`FrameInterpolationModelLoader` + `FrameInterpolate`** / **`RelayVSRConditioning` + `VSRDecode`** | 全档位 | 最新版 ComfyUI Core 自带：负责 `RIFE v4.26` 24→48fps 插帧与原版 `RelayVSR ×2` 超分 |
+| **动作迁移 LoRA** | **`minimax_h3_motion_transfer_v1.0_ref2va.safetensors`**（~0.6 GB，`loras/`） | 全档位（动作迁移） | 驱动 `AddGuide` 精准复刻原片肢体/手势/微表情；**提示词开头必须带 `motion_transfer:` 才能激活**（默认 `strength=1.0`） |
+| **加速视频 VAE** | **`minimax_h3_video_vae_int8_convrot.safetensors`**（~2.5 GB，`vae/`） | `recommended` / `fast` | 大幅提速 1088p 二采解码；肤色与极微纹理略区别于 `FP16 VAE`，需要绝对零色差可切回 `original` 档 |
+
+### 所需模型（基础合计约 46 GB，由 `install_missing.py` 自动安装）
 | 目标目录与文件名 | 大小 | 用途 |
 | :--- | :---: | :--- |
-| `diffusion_models/`<br>`10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ.safetensors` | ~19.3 GB | H3 PRISM2 6 步音视频主模型 |
+| `diffusion_models/`<br>`10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ.safetensors` | ~19.3 GB | H3 PRISM2 4/6 步音视频主模型 |
 | `text_encoders/`<br>`qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | ~15.0 GB | Qwen3VL-32B 多模态文本编码器 |
-| `vae/`<br>`minimax_h3_video_vae_fp16.safetensors` | ~5.0 GB | MiniMax H3 视频 VAE |
+| `vae/`<br>`minimax_h3_video_vae_fp16.safetensors` | ~5.0 GB | MiniMax H3 视频 VAE（`original` 默认） |
+| `vae/` *（recommended / fast）*<br>`minimax_h3_video_vae_int8_convrot.safetensors` | ~2.5 GB | MiniMax H3 INT8 ConvRot 加速视频 VAE |
 | `vae/`<br>`minimax_h3_audio_vae_fp32.safetensors` | ~0.6 GB | MiniMax H3 音频 VAE |
 | `latent_upscale_models/`<br>`minimax_h3_latent_upscaler_3d_fp16.safetensors` | ~0.7 GB | 3D 潜空间放大器（608p → 1088p） |
 | `diffusion_models/`<br>`relayvsr_x2_lightx2v_int8_convrot.safetensors` | ~5.2 GB | RelayVSR 2 倍 4K 超分辨率 |
 | `vae/`<br>`relayvsr_flash_vae_x2_fp32.safetensors` | ~0.13 GB | RelayVSR Flash VAE |
-| `loras/` *（动作迁移）*<br>`minimax_h3_motion_transfer_v1.0_ref2va.safetensors` | ~0.6 GB | AddGuide 动作迁移 LoRA |
+| `loras/` *（动作迁移）*<br>`minimax_h3_motion_transfer_v1.0_ref2va.safetensors` | ~0.6 GB | AddGuide 动作迁移 LoRA（需 `motion_transfer:` 前缀） |
+| `frame_interpolation/` *（补帧）*<br>`rife_v4.26.safetensors` | ~0.05 GB | RIFE v4.26 2× 补帧（24fps → 48fps） |
 
 ---
 
@@ -287,7 +302,7 @@ flichara-motion-transfer/
 │   ├── 02_latent_upscale_3d.json           # Stage 2: 3D Latent Upscaler (1088p)
 │   ├── 03a_hd_second_pass_save.json        # Stage 3A: Chunked HD 2nd pass (save latent only)
 │   ├── 03b_hd_second_pass_decode.json      # Stage 3B: Standalone low-RAM 1088p VAE decode
-│   ├── 03a_hd_second_pass_save_fast.json   # G5-v3
+│   ├── 03a_hd_second_pass_save_fast.json   # Stage 3A (recommended & fast): no-<Video 1> INT8 ConvRot 2nd pass
 │   ├── 04_relayvsr_4k.json                 # Stage 4: RelayVSR x2 4K upscale (detail=0.1)
 │   └── 05_addguide_motion_transfer.json    # AddGuide swap-character & swap-scene motion transfer
 ├── templates/

@@ -137,8 +137,8 @@ def main():
     ap.add_argument("--comfy-dir", default="", help="Path to local ComfyUI directory")
     ap.add_argument("--comfy-url", default="http://127.0.0.1:8188", help="ComfyUI API URL")
     ap.add_argument("--json", action="store_true", help="Output raw JSON report")
-    ap.add_argument("--profile", "--edition", choices=("original", "fast", "both", "all"), default="both",
-                    help="both (default) reports both profiles. original: ComfyUI FP16. fast: G5-v3 hybrid with external Tela stages.")
+    ap.add_argument("--profile", "--edition", choices=("recommended", "original", "fast", "both", "all"), default="all",
+                    help="all (default) reports recommended, original, and fast. recommended: 12m05s unmasked AddGuide + Tela 4K48. original: pure ComfyUI FP16. fast: 8m43s Tela Spark + CodecOPSD.")
     args = ap.parse_args()
 
     gpu = detect_gpu()
@@ -204,13 +204,23 @@ def main():
         return res
 
     req_models = check_model_list(REQUIRED_MODELS + MOTION_MODELS)
+    fast_models = check_model_list([("vae", FAST_VAE, 2.5, "INT8 ConvRot VAE (recommended & fast)")])
+    tools = fast_tools()
     profiles = {}
-    if args.profile != "fast":
+    if args.profile in ("recommended", "all"):
+        profiles["recommended"] = (
+            nodes_status,
+            req_models + fast_models,
+            {"Tela": tools["Tela"]},
+        )
+    if args.profile in ("original", "both", "all"):
         profiles["original"] = (nodes_status, req_models, {})
-    if args.profile != "original":
-        fast_models = check_model_list([("vae", FAST_VAE, 2.5, "INT8 ConvRot VAE")])
-        profiles["fast"] = ([n for n in nodes_status if n["node"] in shared_classes],
-                            req_models + fast_models, fast_tools())
+    if args.profile in ("fast", "both", "all"):
+        profiles["fast"] = (
+            [n for n in nodes_status if n["node"] in shared_classes],
+            req_models + fast_models,
+            tools,
+        )
 
     # Optional check: detect whether Flichara AI MCP plugin is configured in common agent configs
     flichara_mcp_configured = False
