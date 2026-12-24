@@ -122,6 +122,7 @@ python3 scripts/install_missing.py --profile fast --comfy-dir "<COMFYUI_DIR>"
 
 1. **快速冒烟测试（首跑推荐）**：用 `examples/sample_character_4view_16x9.png` + `examples/sample_scene_tokyo_alley_16x9.png` 跑 `ref2va` Stage 1 预览。
 2. **模式 A · Ref2VA 纯参考角色一致 4K 视频**：
+   - **必读模板**：写 `<PROMPT_TXT>` 前**必须先读取** `templates/ref2va-prompt-template.md`，并对照角色图按六段式结构如实填写（锁死五官/发型/服装、自然哑光肤质、画内人数，禁写美颜词与灯光器材词）。
    ```bash
    python3 scripts/run_pipeline.py --profile recommended --mode ref2va --stage first \
      --aspect 16:9 --char <CHAR_4VIEW> --scene <SCENE_PNG> \
@@ -129,6 +130,7 @@ python3 scripts/install_missing.py --profile fast --comfy-dir "<COMFYUI_DIR>"
    ```
    **一采完成后务必暂停等用户审片**，确认构图、五官和动作后再执行 `--stage hd4k --comfy-dir "<COMFYUI_DIR>"`。
 3. **模式 B · AddGuide 动作迁移（默认不遮脸，保留原背景光影时不传 `--scene`）**：
+   - **必读模板**：写 `<PROMPT_TXT>` 与 `<SECOND_PASS_PROMPT_TXT>` 前**必须先读取** `templates/addguide-prompt-template.md`，并对照 `<CHAR_4VIEW>` 如实填满 `motion_transfer:` 前缀、完整 `Subject:` 描述（脸型、发型/刘海、饰品、服装）与 `the original person's face from the reference video must not appear.`；严禁凭空省略或跳过模板。
    - **保留原背景与光影（推荐）**：
      ```bash
      python3 scripts/run_pipeline.py --profile recommended --mode motion --stage first \
